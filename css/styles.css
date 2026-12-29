@@ -71,9 +71,9 @@ body {
   width: min(100%, 440px);
   padding: 2rem 2rem 1.75rem;
   border-radius: 18px;
-  background: rgba(8, 28, 46, 0.88);
-  border: 1.5px solid rgba(152, 224, 255, 0.34);
-  box-shadow: 0 22px 60px rgba(2, 10, 20, 0.62);
+  background: linear-gradient(165deg, rgba(12, 40, 64, 0.92), rgba(6, 22, 38, 0.92));
+  border: 1.5px solid rgba(152, 224, 255, 0.38);
+  box-shadow: 0 22px 60px rgba(2, 10, 20, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   text-align: center;
 }
 
@@ -173,6 +173,7 @@ body {
 .ui-btn-primary:hover {
   background: linear-gradient(180deg, #6cffc8 0%, #24cf9b 100%);
   border-color: #d9fff1;
+  box-shadow: 0 0 18px rgba(66, 245, 179, 0.38);
 }
 
 /* Level Select Grid */
