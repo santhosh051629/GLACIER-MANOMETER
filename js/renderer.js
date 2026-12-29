@@ -13,6 +13,12 @@
       this.scale = 1;
       this.offsetX = 0;
       this.offsetY = 0;
+
+      // Offscreen mask canvas for smooth spotlight visibility cutout
+      this.maskCanvas = document.createElement('canvas');
+      this.maskCanvas.width = C.DESIGN_WIDTH;
+      this.maskCanvas.height = C.DESIGN_HEIGHT;
+      this.maskCtx = this.maskCanvas.getContext('2d');
     }
 
     resize(viewportWidth, viewportHeight) {
@@ -61,6 +67,7 @@
       this.drawLinkedTanksAndPipes(ctx, state);
       this.drawUTubeManometer(ctx, state, particles);
       this.drawPlayer(ctx, state.player);
+      this.drawSpotlightVisibilityMask(ctx, state.elapsed);
       this.drawLeftInstrumentPanel(ctx, state);
       this.drawRightOscilloscope(ctx, state);
       particles.drawBursts(ctx);
@@ -163,6 +170,51 @@
       ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    }
+
+    drawSpotlightVisibilityMask(ctx, t) {
+      // Smooth atmospheric darkness with a rotating spotlight cutout
+      // Drawn beneath HUD panels so critical info stays 100% readable
+      const mctx = this.maskCtx;
+      const w = C.DESIGN_WIDTH;
+      const h = C.DESIGN_HEIGHT;
+      const tx = 148;
+      const ty = 382;
+      const angle = -0.35 + Math.sin(t * 0.55) * 0.42;
+      const len = 820;
+      const spread = 0.22;
+
+      mctx.save();
+      mctx.globalCompositeOperation = 'source-over';
+      mctx.clearRect(0, 0, w, h);
+      mctx.fillStyle = 'rgba(4, 14, 26, 0.34)';
+      mctx.fillRect(0, 0, w, h);
+
+      // Softly carve out the rotating spotlight beam
+      mctx.globalCompositeOperation = 'destination-out';
+      const cutGrad = mctx.createRadialGradient(tx, ty, 20, tx, ty, len);
+      cutGrad.addColorStop(0, 'rgba(0, 0, 0, 1)');
+      cutGrad.addColorStop(0.65, 'rgba(0, 0, 0, 0.85)');
+      cutGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      mctx.fillStyle = cutGrad;
+      mctx.beginPath();
+      mctx.moveTo(tx, ty);
+      mctx.lineTo(tx + Math.cos(angle - spread) * len, ty + Math.sin(angle - spread) * len);
+      mctx.lineTo(tx + Math.cos(angle + spread) * len, ty + Math.sin(angle + spread) * len);
+      mctx.closePath();
+      mctx.fill();
+
+      // Keep a gentle ambient halo around the central U-tube manometer
+      const halo = mctx.createRadialGradient(w * 0.5, 320, 40, w * 0.5, 320, 260);
+      halo.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      mctx.fillStyle = halo;
+      mctx.beginPath();
+      mctx.arc(w * 0.5, 320, 260, 0, Math.PI * 2);
+      mctx.fill();
+      mctx.restore();
+
+      ctx.drawImage(this.maskCanvas, 0, 0);
     }
 
     drawIcefieldAndCrevasses(ctx, t) {
