@@ -468,6 +468,25 @@
       } else {
         s.balanceStatus = 'danger';
       }
+
+      // Escalating per-tank warnings & pressure blowout check during active play
+      if (s.phase === 'playing') {
+        const maxTank = Math.max(s.leftPressure, s.rightPressure);
+        if (maxTank >= C.TANK_BLOWOUT_MAX) {
+          const blowX = s.leftPressure >= s.rightPressure ? 351 : 609;
+          if (s.score > s.bestScore) {
+            s.bestScore = s.score;
+            this.saveBestScore(s.bestScore);
+          }
+          s.shake = 1.0;
+          this.sound.playGameOver();
+          this.particles.spawnSteam(blowX, 410, 42, 'rgba(255, 110, 128, 0.95)', true);
+          this.setPhase('gameover');
+        } else if (maxTank >= C.TANK_WARN_MAX) {
+          s.shake = Math.min(0.85, s.shake + dt * 2.2);
+          this.sound.playWarning();
+        }
+      }
     }
 
     updatePlayer(dt) {

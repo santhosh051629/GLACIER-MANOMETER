@@ -35,6 +35,12 @@
     PRESSURE_MAX: 100,
     START_PRESSURE: 50,
 
+    // Per-tank safe pressure range & blowout threshold (kPa)
+    TANK_SAFE_MIN: 20,
+    TANK_SAFE_MAX: 80,
+    TANK_WARN_MAX: 90,
+    TANK_BLOWOUT_MAX: 98,
+
     // Valve & physics tuning
     PUMP_ACCEL: 118,          // Upward acceleration when intake valve is open
     VENT_ACCEL: -130,         // Downward acceleration when bleed valve is open

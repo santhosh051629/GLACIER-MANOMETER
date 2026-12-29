@@ -331,17 +331,29 @@
       ctx.restore();
 
       // Draw Left (Intake Supply) Tank
-      this.drawSingleTank(ctx, leftTankX, tankY, tankW, tankH, fluidLevel, '#27b8e8', 'INTAKE');
+      this.drawSingleTank(ctx, leftTankX, tankY, tankW, tankH, fluidLevel, '#27b8e8', 'INTAKE', state.leftPressure, state.elapsed);
       // Draw Right (Balance Reservoir) Tank
-      this.drawSingleTank(ctx, rightTankX, tankY, tankW, tankH, invLevel, '#3fe6b0', 'BAL');
+      this.drawSingleTank(ctx, rightTankX, tankY, tankW, tankH, invLevel, '#3fe6b0', 'BAL', state.rightPressure, state.elapsed);
     }
 
-    drawSingleTank(ctx, x, y, w, h, fillNorm, color, label) {
+    drawSingleTank(ctx, x, y, w, h, fillNorm, color, label, pressureVal, elapsed) {
+      const pVal = Number.isFinite(pressureVal) ? pressureVal : fillNorm * 100;
+      const isCrit = pVal >= C.TANK_WARN_MAX;
+      const isWarn = pVal > C.TANK_SAFE_MAX && !isCrit;
+      const pulse = 0.5 + 0.5 * Math.sin((elapsed || 0) * (isCrit ? 12 : 5));
+
       ctx.save();
+      // Escalating warning glow around tank
+      if (isCrit || isWarn) {
+        ctx.shadowColor = isCrit ? C.COLORS.danger : C.COLORS.warn;
+        ctx.shadowBlur = isCrit ? 14 + pulse * 12 : 8 + pulse * 6;
+      }
+
       // Tank outer steel shell
       ctx.fillStyle = 'rgba(10, 32, 48, 0.88)';
       this.roundRect(ctx, x, y, w, h, 16);
       ctx.fill();
+      ctx.shadowBlur = 0;
 
       // Clipped fluid fill
       ctx.save();
@@ -349,7 +361,7 @@
       ctx.clip();
       const fh = (h - 6) * fillNorm;
       const fy = y + h - 3 - fh;
-      ctx.fillStyle = color;
+      ctx.fillStyle = isCrit ? C.COLORS.danger : (isWarn ? C.COLORS.warn : color);
       ctx.fillRect(x + 3, fy, w - 6, fh);
 
       // Top highlight
@@ -357,12 +369,23 @@
       ctx.fillRect(x + 3, fy, w - 6, 3);
       ctx.restore();
 
+      // Safe range tick marks (20 & 80 kPa)
+      [C.TANK_SAFE_MIN, C.TANK_SAFE_MAX].forEach(function (mark) {
+        const my = y + h - 3 - (h - 6) * (mark / 100);
+        ctx.strokeStyle = 'rgba(66, 245, 179, 0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x + 2, my);
+        ctx.lineTo(x + w - 2, my);
+        ctx.stroke();
+      });
+
       // Glass glare
       ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
       ctx.fillRect(x + 8, y + 10, 8, h - 20);
 
       // Steel collar border
-      ctx.strokeStyle = '#b4e4f7';
+      ctx.strokeStyle = isCrit ? C.COLORS.danger : (isWarn ? C.COLORS.warn : '#b4e4f7');
       ctx.lineWidth = 2.5;
       this.roundRect(ctx, x, y, w, h, 16);
       ctx.stroke();
@@ -372,11 +395,49 @@
       this.roundRect(ctx, x + 12, y - 10, w - 24, 12, 4);
       ctx.fill();
 
-      // Tiny readable label
-      ctx.fillStyle = '#e7f8ff';
+      // Circular dial pressure gauge mounted above the tank
+      const gx = x + w * 0.5;
+      const gy = y - 34;
+      const gr = 17;
+      ctx.fillStyle = '#0c2235';
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = isCrit ? C.COLORS.danger : (isWarn ? C.COLORS.warn : '#dfbe7e');
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Safe / Warn / Crit arcs on gauge face
+      const startA = Math.PI * 0.75;
+      const spanA = Math.PI * 1.5;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = C.COLORS.safe;
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr - 4.5, startA, startA + spanA * 0.8);
+      ctx.stroke();
+      ctx.strokeStyle = C.COLORS.warn;
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr - 4.5, startA + spanA * 0.8, startA + spanA * 0.9);
+      ctx.stroke();
+      ctx.strokeStyle = C.COLORS.danger;
+      ctx.beginPath();
+      ctx.arc(gx, gy, gr - 4.5, startA + spanA * 0.9, startA + spanA);
+      ctx.stroke();
+
+      // Live needle
+      const needleA = startA + spanA * Math.max(0, Math.min(1, pVal / 100));
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy);
+      ctx.lineTo(gx + Math.cos(needleA) * (gr - 4), gy + Math.sin(needleA) * (gr - 4));
+      ctx.stroke();
+
+      // Label & escalating warning tag
+      ctx.fillStyle = isCrit ? C.COLORS.danger : (isWarn ? C.COLORS.warn : '#e7f8ff');
       ctx.font = '700 9.5px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(label, x + w * 0.5, y - 15);
+      ctx.fillText(isCrit ? 'CRIT!' : (isWarn ? 'WARN' : label), gx, y - 56);
       ctx.restore();
     }
 
