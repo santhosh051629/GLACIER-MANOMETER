@@ -828,6 +828,24 @@
       ctx.fillStyle = state.inCore ? C.COLORS.safe : (state.inBand ? C.COLORS.fluidHigh : C.COLORS.textMuted);
       ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
       ctx.fillText('MULTIPLIER ×' + state.multiplier.toFixed(1) + '   ·   BEST ' + Math.floor(state.bestScore).toLocaleString(), px + 20, py + 310);
+
+      if (C.LEVELS[state.levelIndex] && C.LEVELS[state.levelIndex].dualTargets && state.targets) {
+        const t0 = state.targets[0];
+        const t1 = state.targets[1];
+        ctx.font = '700 10.5px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = t0.completed ? C.COLORS.safe : (t0.balanced ? C.COLORS.warn : C.COLORS.textMuted);
+        ctx.fillText(
+          'W: ' + (t0.completed ? 'DONE' : t0.pressure.toFixed(0) + 'kPa'),
+          px + 20,
+          py + 328
+        );
+        ctx.fillStyle = t1.completed ? C.COLORS.safe : (t1.balanced ? C.COLORS.warn : C.COLORS.textMuted);
+        ctx.fillText(
+          'E: ' + (t1.completed ? 'DONE' : t1.pressure.toFixed(0) + 'kPa'),
+          px + 135,
+          py + 328
+        );
+      }
       ctx.restore();
     }
 

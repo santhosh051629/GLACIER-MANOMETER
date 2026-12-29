@@ -58,6 +58,7 @@
         cornices: this.createCornices(),
         playerHitCooldown: 0,
         timeRemaining: 0,
+        targets: this.createTargets(),
         player: {
           x: C.PLATFORM.x + 60,
           y: C.PLATFORM.y - C.PLAYER.h,
@@ -299,6 +300,7 @@
       s.cornices = this.createCornices();
       s.playerHitCooldown = 0;
       s.timeRemaining = C.LEVELS[clampedIdx].timeLimit || 0;
+      s.targets = this.createTargets();
       s.history = [C.START_PRESSURE];
       s.player = {
         x: C.PLATFORM.x + 60,
@@ -379,8 +381,21 @@
         }
       }
 
-      // Complete current level once calibration duration is reached
-      if (s.playTime >= C.LEVEL_UP_SECONDS) {
+      // Complete current level: Level 1 by duration, dual-target levels when BOTH targets are equalized
+      const lvlDual = lvlCfg && lvlCfg.dualTargets;
+      if (lvlDual) {
+        this.updateDualTargets(dt);
+        if (s.targets[0].completed && s.targets[1].completed) {
+          if (s.score > s.bestScore) {
+            s.bestScore = s.score;
+            this.saveBestScore(s.bestScore);
+          }
+          this.sound.playLevelUp();
+          this.particles.spawnSteam(C.DESIGN_WIDTH * 0.5, 110, 24, 'rgba(66, 245, 179, 0.9)', true);
+          this.setPhase('level-complete');
+          return;
+        }
+      } else if (s.playTime >= C.LEVEL_UP_SECONDS) {
         if (s.score > s.bestScore) {
           s.bestScore = s.score;
           this.saveBestScore(s.bestScore);
@@ -465,6 +480,42 @@
       this.updatePlayer(dt);
       this.pushHistory(dt, s.pressure);
       this.particles.update(dt, s.levelIndex * 16);
+    }
+
+    createTargets() {
+      return [
+        { name: 'WEST SYS', pressure: 50, balanced: false, completed: false, holdTime: 0 },
+        { name: 'EAST SYS', pressure: 50, balanced: false, completed: false, holdTime: 0 }
+      ];
+    }
+
+    updateDualTargets(dt) {
+      const s = this.state;
+      const onWest = s.player.x + s.player.w * 0.5 < C.DESIGN_WIDTH * 0.5;
+      const activeIdx = onWest ? 0 : 1;
+      const holdRequired = 2.0;
+
+      for (let i = 0; i < 2; i++) {
+        const t = s.targets[i];
+        if (t.completed) {
+          t.balanced = true;
+          continue;
+        }
+        if (i === activeIdx) {
+          t.pressure = i === 0 ? s.leftPressure : s.rightPressure;
+          const safe = t.pressure >= C.TANK_SAFE_MIN && t.pressure <= C.TANK_SAFE_MAX;
+          t.balanced = s.balanceStatus === 'balanced' && safe;
+          if (t.balanced) {
+            t.holdTime += dt;
+            if (t.holdTime >= holdRequired) {
+              t.completed = true;
+              this.sound.playLevelUp();
+            }
+          } else {
+            t.holdTime = Math.max(0, t.holdTime - dt * 0.5);
+          }
+        }
+      }
     }
 
     createCornices() {
