@@ -64,6 +64,9 @@
       this.drawIcefieldAndCrevasses(ctx, state.elapsed);
       particles.drawSnow(ctx);
       this.drawIcyPlatform(ctx);
+      if (C.LEVELS[state.levelIndex] && C.LEVELS[state.levelIndex].dualTargets) {
+        this.drawSplitAlpineLanes(ctx);
+      }
       this.drawLinkedTanksAndPipes(ctx, state);
       this.drawUTubeManometer(ctx, state, particles);
       this.drawPlayer(ctx, state.player);
@@ -310,6 +313,33 @@
       // Non-slip metal deck strip
       ctx.fillStyle = 'rgba(14, 38, 56, 0.65)';
       ctx.fillRect(px + 16, py + 7, pw - 32, 8);
+      ctx.restore();
+    }
+
+    drawSplitAlpineLanes(ctx) {
+      // Split left and right elevated icy lanes for Level 2+
+      const lanes = [
+        { x: 56, y: 492, w: 195, h: 20, label: 'WEST LANE' },
+        { x: 709, y: 492, w: 195, h: 20, label: 'EAST LANE' }
+      ];
+      ctx.save();
+      lanes.forEach((l) => {
+        const g = ctx.createLinearGradient(0, l.y, 0, l.y + l.h);
+        g.addColorStop(0, '#c8f0ff');
+        g.addColorStop(0.35, '#5ea7c9');
+        g.addColorStop(1, '#265370');
+        ctx.fillStyle = g;
+        this.roundRect(ctx, l.x, l.y, l.w, l.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#e8faff';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(231, 246, 255, 0.78)';
+        ctx.font = '700 9.5px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(l.label, l.x + l.w * 0.5, l.y - 6);
+      });
       ctx.restore();
     }
 
@@ -722,7 +752,11 @@
 
       ctx.fillStyle = C.COLORS.textMuted;
       ctx.font = '600 11.5px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText('OBJECTIVE: Balance U-tube columns', px + 20, py + 48);
+      const objText =
+        C.LEVELS[state.levelIndex] && C.LEVELS[state.levelIndex].dualTargets
+          ? 'OBJECTIVE: Travel lanes & balance both'
+          : 'OBJECTIVE: Balance U-tube columns';
+      ctx.fillText(objText, px + 20, py + 48);
 
       // Pressure status pill
       ctx.fillStyle = statusColor;
