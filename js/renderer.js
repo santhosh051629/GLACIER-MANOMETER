@@ -641,59 +641,107 @@
 
     drawLeftInstrumentPanel(ctx, state) {
       const px = 32;
-      const py = 120;
-      const pw = 258;
-      const ph = 310;
+      const py = 112;
+      const pw = 262;
+      const ph = 336;
+
+      const maxTank = Math.max(state.leftPressure, state.rightPressure);
+      let pressureStatus = 'SAFE';
+      let statusColor = C.COLORS.safe;
+      if (maxTank >= C.TANK_WARN_MAX) {
+        pressureStatus = 'CRITICAL';
+        statusColor = C.COLORS.danger;
+      } else if (maxTank > C.TANK_SAFE_MAX) {
+        pressureStatus = 'WARNING';
+        statusColor = C.COLORS.warn;
+      } else if (state.balanceStatus === 'balanced') {
+        pressureStatus = 'BALANCED';
+        statusColor = C.COLORS.safe;
+      }
 
       ctx.save();
       this.drawPanelCard(ctx, px, py, pw, ph);
 
-      ctx.fillStyle = C.COLORS.textMuted;
-      ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
+      // Level & Objective header
+      ctx.fillStyle = C.COLORS.accent || C.COLORS.fluidHigh;
+      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('PRESSURE READING', px + 22, py + 34);
-
-      ctx.fillStyle = (state.pressure > 90 || state.pressure < 10) ? C.COLORS.danger : C.COLORS.text;
-      ctx.font = '700 46px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillText(state.pressure.toFixed(1), px + 22, py + 86);
-
-      ctx.font = '600 15px "Segoe UI", system-ui, sans-serif';
-      ctx.fillStyle = C.COLORS.textMuted;
-      ctx.fillText('kPa', px + 166, py + 82);
+      ctx.fillText('LEVEL ' + (state.levelIndex + 1) + ' · ' + state.levelName, px + 20, py + 28);
 
       ctx.fillStyle = C.COLORS.textMuted;
+      ctx.font = '600 11.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('OBJECTIVE: Balance U-tube columns', px + 20, py + 48);
+
+      // Pressure status pill
+      ctx.fillStyle = statusColor;
       ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText('CHAMBER INTEGRITY', px + 22, py + 128);
+      ctx.fillText('STATUS: ' + pressureStatus, px + 20, py + 72);
 
-      const barW = pw - 44;
-      const barH = 15;
-      const barX = px + 22;
-      const barY = py + 142;
+      // Main pressure readout
+      ctx.fillStyle = (state.pressure > 90 || state.pressure < 10) ? C.COLORS.danger : C.COLORS.text;
+      ctx.font = '700 42px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(state.pressure.toFixed(1), px + 20, py + 118);
+
+      ctx.font = '600 14px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = C.COLORS.textMuted;
+      ctx.fillText('kPa', px + 148, py + 114);
+
+      // Linked tank pressures readout
+      ctx.fillStyle = C.COLORS.textMuted;
+      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(
+        'TANK L: ' + state.leftPressure.toFixed(0) + ' kPa   ·   TANK R: ' + state.rightPressure.toFixed(0) + ' kPa',
+        px + 20,
+        py + 144
+      );
+
+      // Balance readout
+      const balLabel =
+        state.balanceStatus === 'balanced'
+          ? 'BALANCED'
+          : state.balanceStatus === 'unequal'
+            ? 'WARNING (UNEQUAL)'
+            : 'CRITICAL (DANGER)';
+      ctx.fillStyle =
+        state.balanceStatus === 'balanced'
+          ? C.COLORS.safe
+          : state.balanceStatus === 'unequal'
+            ? C.COLORS.warn
+            : C.COLORS.danger;
+      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('MANOMETER: ' + balLabel, px + 20, py + 166);
+
+      // Stability bar
+      ctx.fillStyle = C.COLORS.textMuted;
+      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('CHAMBER INTEGRITY', px + 20, py + 196);
+
+      const barW = pw - 40;
+      const barH = 14;
+      const barX = px + 20;
+      const barY = py + 208;
       ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
-      this.roundRect(ctx, barX, barY, barW, barH, 8);
+      this.roundRect(ctx, barX, barY, barW, barH, 7);
       ctx.fill();
 
       const stNorm = Math.max(0, Math.min(1, state.stability / C.MAX_STABILITY));
       ctx.fillStyle = stNorm > 0.55 ? C.COLORS.safe : (stNorm > 0.28 ? C.COLORS.warn : C.COLORS.danger);
       if (stNorm > 0) {
-        this.roundRect(ctx, barX, barY, barW * stNorm, barH, 8);
+        this.roundRect(ctx, barX, barY, barW * stNorm, barH, 7);
         ctx.fill();
       }
 
+      // Score & best
       ctx.fillStyle = C.COLORS.textMuted;
-      ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText('CALIBRATION SCORE', px + 22, py + 198);
+      ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('SCORE', px + 20, py + 250);
       ctx.fillStyle = C.COLORS.text;
-      ctx.font = '700 30px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillText(Math.floor(state.score).toLocaleString(), px + 22, py + 232);
+      ctx.font = '700 28px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(Math.floor(state.score).toLocaleString(), px + 20, py + 282);
 
       ctx.fillStyle = state.inCore ? C.COLORS.safe : (state.inBand ? C.COLORS.fluidHigh : C.COLORS.textMuted);
-      ctx.font = '700 12.5px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText('MULTIPLIER ×' + state.multiplier.toFixed(1), px + 22, py + 260);
-
-      ctx.fillStyle = C.COLORS.textMuted;
-      ctx.font = '600 11.5px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText('BEST  ' + Math.floor(state.bestScore).toLocaleString(), px + 22, py + 288);
+      ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('MULTIPLIER ×' + state.multiplier.toFixed(1) + '   ·   BEST ' + Math.floor(state.bestScore).toLocaleString(), px + 20, py + 310);
       ctx.restore();
     }
 
