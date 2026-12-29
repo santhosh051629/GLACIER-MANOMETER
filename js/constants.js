@@ -69,11 +69,11 @@
 
     // Level names for atmospheric depth progression
     LEVELS: [
-      { name: 'TUTORIAL ROOM', bandHeight: 24, surgeAmp: 0, targetSpeed: 0, cornices: false, dualTargets: false },
-      { name: 'CREVASSE LANES', bandHeight: 19, surgeAmp: 15, targetSpeed: 0.58, cornices: true, dualTargets: true },
-      { name: 'FIRN VAULT', bandHeight: 16.5, surgeAmp: 20, targetSpeed: 0.74, cornices: true, dualTargets: true },
-      { name: 'BASAL CONDUIT', bandHeight: 14, surgeAmp: 25, targetSpeed: 0.92, cornices: true, dualTargets: true },
-      { name: 'ABYSSAL TRENCH', bandHeight: 12, surgeAmp: 30, targetSpeed: 1.12, cornices: true, dualTargets: true }
+      { name: 'TUTORIAL ROOM', bandHeight: 24, surgeAmp: 0, targetSpeed: 0, cornices: false, dualTargets: false, timeLimit: 0 },
+      { name: 'CREVASSE LANES', bandHeight: 19, surgeAmp: 22, targetSpeed: 0.72, cornices: true, dualTargets: true, timeLimit: 24 },
+      { name: 'FIRN VAULT', bandHeight: 16.5, surgeAmp: 24, targetSpeed: 0.78, cornices: true, dualTargets: true, timeLimit: 28 },
+      { name: 'BASAL CONDUIT', bandHeight: 14, surgeAmp: 28, targetSpeed: 0.94, cornices: true, dualTargets: true, timeLimit: 32 },
+      { name: 'ABYSSAL TRENCH', bandHeight: 12, surgeAmp: 32, targetSpeed: 1.14, cornices: true, dualTargets: true, timeLimit: 36 }
     ],
 
     // Palette

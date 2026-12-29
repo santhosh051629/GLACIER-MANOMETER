@@ -909,6 +909,13 @@
       ctx.fillStyle = C.COLORS.text;
       ctx.fillText('GLACIER MANOMETER', C.DESIGN_WIDTH * 0.5, 40);
 
+      if (state.timeRemaining > 0 && state.phase !== 'menu') {
+        const lowTime = state.timeRemaining <= 6;
+        ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = lowTime ? C.COLORS.danger : C.COLORS.warn;
+        ctx.fillText('TIME ' + state.timeRemaining.toFixed(1) + 's', C.DESIGN_WIDTH * 0.5, 62);
+      }
+
       ctx.textAlign = 'right';
       ctx.font = '600 12.5px "Segoe UI", system-ui, sans-serif';
       ctx.fillStyle = state.muted ? C.COLORS.warn : 'rgba(220, 244, 255, 0.82)';

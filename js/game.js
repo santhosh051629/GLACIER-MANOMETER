@@ -57,6 +57,7 @@
         history: [C.START_PRESSURE],
         cornices: this.createCornices(),
         playerHitCooldown: 0,
+        timeRemaining: 0,
         player: {
           x: C.PLATFORM.x + 60,
           y: C.PLATFORM.y - C.PLAYER.h,
@@ -297,6 +298,7 @@
       s.shake = 0;
       s.cornices = this.createCornices();
       s.playerHitCooldown = 0;
+      s.timeRemaining = C.LEVELS[clampedIdx].timeLimit || 0;
       s.history = [C.START_PRESSURE];
       s.player = {
         x: C.PLATFORM.x + 60,
@@ -361,6 +363,21 @@
       }
 
       s.playTime += dt;
+
+      // Countdown timer (only ticks during active 'playing' state)
+      const lvlCfg = C.LEVELS[s.levelIndex];
+      if (lvlCfg && lvlCfg.timeLimit > 0) {
+        s.timeRemaining = Math.max(0, s.timeRemaining - dt);
+        if (s.timeRemaining <= 0) {
+          if (s.score > s.bestScore) {
+            s.bestScore = s.score;
+            this.saveBestScore(s.bestScore);
+          }
+          this.sound.playGameOver();
+          this.setPhase('gameover');
+          return;
+        }
+      }
 
       // Complete current level once calibration duration is reached
       if (s.playTime >= C.LEVEL_UP_SECONDS) {
