@@ -21,7 +21,9 @@
         pumpKey: false,
         ventKey: false,
         pumpPointer: false,
-        ventPointer: false
+        ventPointer: false,
+        leftKey: false,
+        rightKey: false
       };
 
       this.state = {
@@ -45,7 +47,18 @@
         venting: false,
         shake: 0,
         muted: false,
-        history: [C.START_PRESSURE]
+        history: [C.START_PRESSURE],
+        player: {
+          x: C.PLATFORM.x + 60,
+          y: C.PLATFORM.y - C.PLAYER.h,
+          vx: 0,
+          vy: 0,
+          w: C.PLAYER.w,
+          h: C.PLAYER.h,
+          facing: 1,
+          onGround: true,
+          walkPhase: 0
+        }
       };
 
       this.ui = {
@@ -200,6 +213,8 @@
       this.input.ventKey = false;
       this.input.pumpPointer = false;
       this.input.ventPointer = false;
+      this.input.leftKey = false;
+      this.input.rightKey = false;
       this.syncOverlays();
     }
 
@@ -266,6 +281,17 @@
       s.inCore = true;
       s.shake = 0;
       s.history = [C.START_PRESSURE];
+      s.player = {
+        x: C.PLATFORM.x + 60,
+        y: C.PLATFORM.y - C.PLAYER.h,
+        vx: 0,
+        vy: 0,
+        w: C.PLAYER.w,
+        h: C.PLAYER.h,
+        facing: 1,
+        onGround: true,
+        walkPhase: 0
+      };
       this.historyTimer = 0;
     }
 
@@ -399,8 +425,82 @@
         this.setPhase('gameover');
       }
 
+      this.updatePlayer(dt);
       this.pushHistory(dt, s.pressure);
       this.particles.update(dt, s.levelIndex * 16);
+    }
+
+    updatePlayer(dt) {
+      const p = this.state.player;
+      const cfg = C.PLAYER;
+      const plat = C.PLATFORM;
+
+      // Smooth horizontal acceleration & friction (A/D or Left/Right arrows)
+      const moveDir = (this.input.rightKey ? 1 : 0) - (this.input.leftKey ? 1 : 0);
+      if (moveDir !== 0) {
+        p.vx += moveDir * cfg.accel * dt;
+        p.facing = moveDir;
+      } else {
+        const damp = Math.max(0, 1 - cfg.friction * dt);
+        p.vx *= damp;
+        if (Math.abs(p.vx) < 2) p.vx = 0;
+      }
+      p.vx = Math.max(-cfg.maxSpeed, Math.min(cfg.maxSpeed, p.vx));
+
+      // Horizontal step + solid ice platform side collision
+      p.x += p.vx * dt;
+      if (p.x < 0) {
+        p.x = 0;
+        p.vx = 0;
+      } else if (p.x + p.w > C.DESIGN_WIDTH) {
+        p.x = C.DESIGN_WIDTH - p.w;
+        p.vx = 0;
+      }
+
+      const overlapsY = p.y + p.h > plat.y + 1 && p.y < plat.y + plat.h - 1;
+      if (overlapsY) {
+        if (p.vx > 0 && p.x + p.w > plat.x && p.x < plat.x) {
+          p.x = plat.x - p.w;
+          p.vx = 0;
+        } else if (p.vx < 0 && p.x < plat.x + plat.w && p.x + p.w > plat.x + plat.w) {
+          p.x = plat.x + plat.w;
+          p.vx = 0;
+        }
+      }
+
+      // Gravity & vertical step + solid platform top/bottom + ground detection
+      p.vy += cfg.gravity * dt;
+      const prevBottom = p.y + p.h;
+      p.y += p.vy * dt;
+      p.onGround = false;
+
+      const overlapsX = p.x + p.w > plat.x + 1 && p.x < plat.x + plat.w - 1;
+      if (overlapsX) {
+        // Landing on top of the solid icy platform
+        if (p.vy >= 0 && prevBottom <= plat.y + 6 && p.y + p.h >= plat.y) {
+          p.y = plat.y - p.h;
+          p.vy = 0;
+          p.onGround = true;
+        } else if (p.vy < 0 && p.y <= plat.y + plat.h && prevBottom > plat.y + plat.h) {
+          // Bumping underside of the solid icy platform
+          p.y = plat.y + plat.h;
+          p.vy = 0;
+        }
+      }
+
+      // Icefield arena floor ground detection
+      if (p.y + p.h >= C.GROUND_Y) {
+        p.y = C.GROUND_Y - p.h;
+        p.vy = 0;
+        p.onGround = true;
+      }
+
+      // Subtle walk cycle animation phase
+      if (Math.abs(p.vx) > 8 && p.onGround) {
+        p.walkPhase += Math.abs(p.vx) * dt * 0.08;
+      } else {
+        p.walkPhase = 0;
+      }
     }
 
     pushHistory(dt, value) {
@@ -423,7 +523,17 @@
       window.addEventListener('resize', () => this.handleResize());
 
       window.addEventListener('keydown', (e) => {
-        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
+          if (this.state.phase === 'playing') {
+            e.preventDefault();
+            this.input.leftKey = true;
+          }
+        } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
+          if (this.state.phase === 'playing') {
+            e.preventDefault();
+            this.input.rightKey = true;
+          }
+        } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
           if (this.state.phase === 'playing') {
             e.preventDefault();
             this.input.pumpKey = true;
@@ -446,7 +556,11 @@
       });
 
       window.addEventListener('keyup', (e) => {
-        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
+          this.input.leftKey = false;
+        } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
+          this.input.rightKey = false;
+        } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
           this.input.pumpKey = false;
         } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
           this.input.ventKey = false;

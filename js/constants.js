@@ -6,6 +6,26 @@
     DESIGN_WIDTH: 960,
     DESIGN_HEIGHT: 640,
 
+    // Arena & solid icy platform geometry (shared by physics + renderer)
+    GROUND_Y: 586,
+    PLATFORM: {
+      x: 290,
+      y: 540,
+      w: 380,
+      h: 34
+    },
+
+    // Player movement & gravity physics
+    PLAYER: {
+      w: 24,
+      h: 38,
+      accel: 1650,
+      maxSpeed: 280,
+      friction: 11.5,
+      gravity: 1350,
+      jumpVelocity: -520
+    },
+
     // Frame timing
     MAX_DT: 0.05,
     FIXED_STEP: 1 / 60,

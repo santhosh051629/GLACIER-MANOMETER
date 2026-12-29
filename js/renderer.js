@@ -60,6 +60,7 @@
       this.drawIcyPlatform(ctx);
       this.drawLinkedTanksAndPipes(ctx, state);
       this.drawUTubeManometer(ctx, state, particles);
+      this.drawPlayer(ctx, state.player);
       this.drawLeftInstrumentPanel(ctx, state);
       this.drawRightOscilloscope(ctx, state);
       particles.drawBursts(ctx);
@@ -215,10 +216,10 @@
     }
 
     drawIcyPlatform(ctx) {
-      const px = 290;
-      const py = 540;
-      const pw = 380;
-      const ph = 34;
+      const px = C.PLATFORM.x;
+      const py = C.PLATFORM.y;
+      const pw = C.PLATFORM.w;
+      const ph = C.PLATFORM.h;
 
       ctx.save();
       // Support steel struts down into icefield
@@ -251,6 +252,49 @@
       // Non-slip metal deck strip
       ctx.fillStyle = 'rgba(14, 38, 56, 0.65)';
       ctx.fillRect(px + 16, py + 7, pw - 32, 8);
+      ctx.restore();
+    }
+
+    drawPlayer(ctx, p) {
+      if (!p) return;
+      ctx.save();
+      const cx = p.x + p.w * 0.5;
+      const bob = p.onGround ? Math.sin(p.walkPhase * 2) * 1.8 : 0;
+      const stride = p.onGround ? Math.sin(p.walkPhase) * 4.5 : 2;
+
+      // Ground contact shadow
+      ctx.fillStyle = 'rgba(4, 18, 30, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(cx, p.y + p.h, p.w * 0.55, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Boots / legs
+      ctx.fillStyle = '#1b3144';
+      ctx.fillRect(cx - 7 + stride, p.y + p.h - 11, 6, 11);
+      ctx.fillRect(cx + 1 - stride, p.y + p.h - 11, 6, 11);
+
+      // High-visibility arctic parka torso
+      ctx.fillStyle = '#f28b30';
+      this.roundRect(ctx, p.x + 2, p.y + 12 + bob, p.w - 4, 18, 5);
+      ctx.fill();
+      ctx.strokeStyle = '#ffd59c';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Reflective safety stripe
+      ctx.fillStyle = '#e7fbff';
+      ctx.fillRect(p.x + 4, p.y + 21 + bob, p.w - 8, 3);
+
+      // Helmet & glowing cyan visor
+      ctx.fillStyle = '#e6f6ff';
+      ctx.beginPath();
+      ctx.arc(cx, p.y + 8 + bob, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#2cc8f0';
+      const visorX = p.facing >= 0 ? cx + 1 : cx - 8;
+      this.roundRect(ctx, visorX, p.y + 4.5 + bob, 7, 5, 2);
+      ctx.fill();
+
       ctx.restore();
     }
 
