@@ -72,7 +72,7 @@
       this.drawRightOscilloscope(ctx, state);
       particles.drawBursts(ctx);
       if (state.phase === 'playing' && C.LEVELS[state.levelIndex] && C.LEVELS[state.levelIndex].cornices) {
-        this.drawSnowCornices(ctx, state.elapsed);
+        this.drawSnowCornices(ctx, state.cornices, state.elapsed);
       }
       this.drawTopBar(ctx, state);
       if (state.phase === 'playing' && state.levelIndex === 0) {
@@ -882,25 +882,47 @@
       ctx.restore();
     }
 
-    drawSnowCornices(ctx, t) {
-      // Cycling overhead snow cornice shelves active from Level 2+
-      const sway = Math.sin(t * 1.1) * 14;
+    drawSnowCornices(ctx, cornices, t) {
+      if (!cornices) return;
       ctx.save();
-      [
-        { x: 24, y: 66, w: 120, h: 18 },
-        { x: C.DESIGN_WIDTH - 144, y: 66, w: 120, h: 18 }
-      ].forEach(function (c) {
-        ctx.fillStyle = 'rgba(220, 246, 255, 0.72)';
+      cornices.forEach(function (c) {
+        const isWarn = c.phase === 'warning';
+        const isFall = c.phase === 'falling';
+        const pulse = 0.5 + 0.5 * Math.sin(t * 18);
+
+        // Vertical drop-zone telegraph line during warning
+        if (isWarn) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 209, 102,' + (0.28 + pulse * 0.4).toFixed(2) + ')';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.moveTo(c.x + c.w * 0.5, c.y + c.h);
+          ctx.lineTo(c.x + c.w * 0.5, C.GROUND_Y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Cornice snow slab
+        ctx.fillStyle = isWarn ? '#ffe59d' : (isFall ? '#e2f6ff' : 'rgba(220, 246, 255, 0.78)');
         ctx.beginPath();
         ctx.moveTo(c.x, c.y);
         ctx.lineTo(c.x + c.w, c.y);
-        ctx.lineTo(c.x + c.w - 14, c.y + c.h + sway * 0.25);
-        ctx.lineTo(c.x + 18, c.y + c.h - sway * 0.2);
+        ctx.lineTo(c.x + c.w - 10, c.y + c.h);
+        ctx.lineTo(c.x + 12, c.y + c.h);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = 'rgba(130, 225, 255, 0.55)';
-        ctx.lineWidth = 1.5;
+
+        ctx.strokeStyle = isWarn ? C.COLORS.warn : (isFall ? C.COLORS.danger : 'rgba(130, 225, 255, 0.65)');
+        ctx.lineWidth = 2;
         ctx.stroke();
+
+        if (isWarn) {
+          ctx.fillStyle = C.COLORS.warn;
+          ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('SHEAR!', c.x + c.w * 0.5, c.y - 6);
+        }
       });
       ctx.restore();
     }

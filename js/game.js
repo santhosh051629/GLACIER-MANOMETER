@@ -55,6 +55,8 @@
         shake: 0,
         muted: false,
         history: [C.START_PRESSURE],
+        cornices: this.createCornices(),
+        playerHitCooldown: 0,
         player: {
           x: C.PLATFORM.x + 60,
           y: C.PLATFORM.y - C.PLAYER.h,
@@ -293,6 +295,8 @@
       s.pressureDiff = 0;
       s.balanceStatus = 'balanced';
       s.shake = 0;
+      s.cornices = this.createCornices();
+      s.playerHitCooldown = 0;
       s.history = [C.START_PRESSURE];
       s.player = {
         x: C.PLATFORM.x + 60,
@@ -440,9 +444,76 @@
       }
 
       this.updateEqualization(dt);
+      this.updateCornices(dt);
       this.updatePlayer(dt);
       this.pushHistory(dt, s.pressure);
       this.particles.update(dt, s.levelIndex * 16);
+    }
+
+    createCornices() {
+      return [
+        { x: 110, y: 66, w: 96, h: 20, baseY: 66, timer: 1.5, phase: 'idle', vy: 0 },
+        { x: 754, y: 66, w: 96, h: 20, baseY: 66, timer: 3.4, phase: 'idle', vy: 0 }
+      ];
+    }
+
+    updateCornices(dt) {
+      const s = this.state;
+      if (s.playerHitCooldown > 0) {
+        s.playerHitCooldown = Math.max(0, s.playerHitCooldown - dt);
+      }
+
+      const lvl = C.LEVELS[s.levelIndex];
+      if (!lvl || !lvl.cornices) return;
+
+      const p = s.player;
+      for (let i = 0; i < s.cornices.length; i++) {
+        const c = s.cornices[i];
+        c.timer -= dt;
+
+        if (c.phase === 'idle') {
+          c.y = c.baseY;
+          c.vy = 0;
+          if (c.timer <= 0) {
+            c.phase = 'warning';
+            c.timer = 1.15; // Clear predictable telegraph before shearing
+          }
+        } else if (c.phase === 'warning') {
+          c.y = c.baseY + Math.sin(s.elapsed * 42) * 2;
+          if (c.timer <= 0) {
+            c.phase = 'falling';
+            c.vy = 60;
+          }
+        } else if (c.phase === 'falling') {
+          c.vy += 680 * dt;
+          c.y += c.vy * dt;
+
+          // Fair inset AABB collision with player
+          if (s.playerHitCooldown <= 0) {
+            const pad = 6;
+            const hit =
+              p.x + p.w - pad > c.x + pad &&
+              p.x + pad < c.x + c.w - pad &&
+              p.y + p.h - pad > c.y + pad &&
+              p.y + pad < c.y + c.h - pad;
+            if (hit) {
+              s.stability = Math.max(0, s.stability - 25);
+              s.playerHitCooldown = 1.2;
+              s.shake = Math.min(1, s.shake + 0.65);
+              this.sound.playWarning();
+              this.particles.spawnSteam(p.x + p.w * 0.5, p.y, 16, 'rgba(220, 246, 255, 0.9)', true);
+            }
+          }
+
+          if (c.y + c.h >= C.GROUND_Y) {
+            this.particles.spawnSteam(c.x + c.w * 0.5, C.GROUND_Y - 6, 12, 'rgba(215, 244, 255, 0.85)', true);
+            c.phase = 'idle';
+            c.y = c.baseY;
+            c.vy = 0;
+            c.timer = Math.max(1.8, 3.6 - s.levelIndex * 0.35);
+          }
+        }
+      }
     }
 
     updateEqualization(dt) {
