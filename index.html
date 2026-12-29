@@ -9,6 +9,98 @@
 <body>
   <main id="game-shell" aria-label="Glacier Manometer Game">
     <canvas id="game-canvas"></canvas>
+
+    <!-- Main Menu Overlay -->
+    <section id="ui-menu" class="ui-overlay is-visible" aria-label="Main Menu">
+      <div class="ui-card">
+        <p class="ui-eyebrow">ALPINE HYDRO-PRESSURE SIMULATOR</p>
+        <h1 class="ui-title">GLACIER MANOMETER</h1>
+        <p class="ui-subtitle">Keep the U-tube meniscus inside the green calibration zone.</p>
+        <div class="ui-actions">
+          <button id="btn-play" class="ui-btn ui-btn-primary" type="button">PLAY</button>
+          <button id="btn-level-select" class="ui-btn" type="button">LEVEL SELECT</button>
+          <button id="btn-controls" class="ui-btn" type="button">CONTROLS</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Select Sub-panel -->
+    <section id="ui-level-select" class="ui-overlay" aria-label="Level Select">
+      <div class="ui-card ui-card-wide">
+        <p class="ui-eyebrow">STATION 04 DEPTHS</p>
+        <h2 class="ui-heading">LEVEL SELECT</h2>
+        <div id="level-grid" class="level-grid"></div>
+        <div class="ui-actions ui-actions-row">
+          <button id="btn-levels-back" class="ui-btn" type="button">BACK</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls Sub-panel -->
+    <section id="ui-controls" class="ui-overlay" aria-label="Controls">
+      <div class="ui-card">
+        <p class="ui-eyebrow">VALVE &amp; SYSTEM INPUT</p>
+        <h2 class="ui-heading">CONTROLS</h2>
+        <div class="controls-list">
+          <div class="control-row"><span>Pump pressure up</span><kbd>Hold Space / ↑ / W / Click</kbd></div>
+          <div class="control-row"><span>Bleed pressure down</span><kbd>Hold S / ↓ / Right-Click</kbd></div>
+          <div class="control-row"><span>Pause / Resume</span><kbd>P</kbd></div>
+          <div class="control-row"><span>Mute / Unmute audio</span><kbd>M</kbd></div>
+          <div class="control-row"><span>Restart current level</span><kbd>R</kbd></div>
+        </div>
+        <div class="ui-actions ui-actions-row">
+          <button id="btn-controls-back" class="ui-btn" type="button">BACK</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Paused Overlay -->
+    <section id="ui-paused" class="ui-overlay" aria-label="Paused">
+      <div class="ui-card">
+        <p class="ui-eyebrow">SYSTEM STANDBY</p>
+        <h2 class="ui-heading">PAUSED</h2>
+        <div class="ui-actions">
+          <button id="btn-resume" class="ui-btn ui-btn-primary" type="button">RESUME</button>
+          <button id="btn-pause-restart" class="ui-btn" type="button">RESTART</button>
+          <button id="btn-pause-menu" class="ui-btn" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Complete Overlay -->
+    <section id="ui-level-complete" class="ui-overlay" aria-label="Level Complete">
+      <div class="ui-card">
+        <p class="ui-eyebrow">CALIBRATION VERIFIED</p>
+        <h2 class="ui-heading ui-heading-safe">LEVEL COMPLETE</h2>
+        <p id="lc-level-name" class="ui-subtitle"></p>
+        <p id="lc-score" class="ui-score">0</p>
+        <div class="ui-actions">
+          <button id="btn-next-level" class="ui-btn ui-btn-primary" type="button">NEXT LEVEL</button>
+          <button id="btn-lc-replay" class="ui-btn" type="button">REPLAY</button>
+          <button id="btn-lc-menu" class="ui-btn" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="ui-gameover" class="ui-overlay" aria-label="Game Over">
+      <div class="ui-card">
+        <p class="ui-eyebrow">PRESSURE FAILURE</p>
+        <h2 class="ui-heading ui-heading-danger">CHAMBER BREACH</h2>
+        <p id="go-level-name" class="ui-subtitle"></p>
+        <p id="go-score" class="ui-score">0</p>
+        <p id="go-best" class="ui-subtitle"></p>
+        <div class="ui-actions">
+          <button id="btn-retry" class="ui-btn ui-btn-primary" type="button">RETRY</button>
+          <button id="btn-go-levels" class="ui-btn" type="button">LEVEL SELECT</button>
+          <button id="btn-go-menu" class="ui-btn" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- State Transition Curtain -->
+    <div id="ui-transition" class="ui-transition" aria-hidden="true"></div>
+
     <noscript>
       <div class="noscript-banner">
         Please enable JavaScript to run Glacier Manometer.

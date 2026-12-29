@@ -65,14 +65,6 @@
       particles.drawBursts(ctx);
       this.drawTopBar(ctx, state);
 
-      if (state.phase === 'title') {
-        this.drawTitleOverlay(ctx, state);
-      } else if (state.phase === 'paused') {
-        this.drawPausedOverlay(ctx);
-      } else if (state.phase === 'gameover') {
-        this.drawGameOverOverlay(ctx, state);
-      }
-
       ctx.restore();
     }
 

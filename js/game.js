@@ -15,6 +15,7 @@
       this.lastTime = 0;
       this.accumulator = 0;
       this.historyTimer = 0;
+      this.transitionTimer = null;
 
       this.input = {
         pumpKey: false,
@@ -24,7 +25,8 @@
       };
 
       this.state = {
-        phase: 'title', // 'title' | 'playing' | 'paused' | 'gameover'
+        phase: 'menu', // 'menu' | 'playing' | 'paused' | 'level-complete' | 'gameover' | 'transition'
+        activeMenu: 'menu', // 'menu' | 'level-select' | 'controls'
         elapsed: 0,
         playTime: 0,
         levelIndex: 0,
@@ -46,8 +48,28 @@
         history: [C.START_PRESSURE]
       };
 
+      this.ui = {
+        menu: document.getElementById('ui-menu'),
+        levelSelect: document.getElementById('ui-level-select'),
+        controls: document.getElementById('ui-controls'),
+        paused: document.getElementById('ui-paused'),
+        levelComplete: document.getElementById('ui-level-complete'),
+        gameover: document.getElementById('ui-gameover'),
+        transition: document.getElementById('ui-transition'),
+        levelGrid: document.getElementById('level-grid'),
+        lcLevelName: document.getElementById('lc-level-name'),
+        lcScore: document.getElementById('lc-score'),
+        goLevelName: document.getElementById('go-level-name'),
+        goScore: document.getElementById('go-score'),
+        goBest: document.getElementById('go-best'),
+        btnNextLevel: document.getElementById('btn-next-level')
+      };
+
+      this.buildLevelGrid();
+      this.bindUIButtons();
       this.bindEvents();
       this.handleResize();
+      this.syncOverlays();
     }
 
     loadBestScore() {
@@ -66,6 +88,185 @@
       } catch (e) {
         // Ignore storage errors in private browsing
       }
+    }
+
+    buildLevelGrid() {
+      if (!this.ui.levelGrid) return;
+      this.ui.levelGrid.innerHTML = '';
+      C.LEVELS.forEach((lvl, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'level-card';
+        btn.innerHTML =
+          '<span class="level-card-num">LEVEL ' + (idx + 1) + '</span>' +
+          '<span class="level-card-name">' + lvl.name + '</span>';
+        btn.addEventListener('click', () => {
+          this.sound.ensureContext();
+          this.sound.playClick(540);
+          this.transitionTo('playing', () => this.resetForLevel(idx));
+        });
+        this.ui.levelGrid.appendChild(btn);
+      });
+    }
+
+    bindUIButtons() {
+      const bind = (id, fn) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('click', () => {
+            this.sound.ensureContext();
+            fn();
+          });
+        }
+      };
+
+      bind('btn-play', () => {
+        this.sound.playClick(520);
+        this.transitionTo('playing', () => this.resetForLevel(this.state.levelIndex));
+      });
+      bind('btn-level-select', () => {
+        this.sound.playClick(460);
+        this.state.activeMenu = 'level-select';
+        this.syncOverlays();
+      });
+      bind('btn-controls', () => {
+        this.sound.playClick(460);
+        this.state.activeMenu = 'controls';
+        this.syncOverlays();
+      });
+      bind('btn-levels-back', () => {
+        this.sound.playClick(380);
+        this.state.activeMenu = 'menu';
+        this.syncOverlays();
+      });
+      bind('btn-controls-back', () => {
+        this.sound.playClick(380);
+        this.state.activeMenu = 'menu';
+        this.syncOverlays();
+      });
+
+      bind('btn-resume', () => {
+        this.sound.playClick(480);
+        this.setPhase('playing');
+      });
+      bind('btn-pause-restart', () => {
+        this.sound.playClick(440);
+        this.transitionTo('playing', () => this.resetForLevel(this.state.levelIndex));
+      });
+      bind('btn-pause-menu', () => {
+        this.sound.playClick(380);
+        this.transitionTo('menu', () => {
+          this.state.activeMenu = 'menu';
+        });
+      });
+
+      bind('btn-next-level', () => {
+        const nextIdx = (this.state.levelIndex + 1) % C.LEVELS.length;
+        this.sound.playClick(600);
+        this.transitionTo('playing', () => this.resetForLevel(nextIdx));
+      });
+      bind('btn-lc-replay', () => {
+        this.sound.playClick(460);
+        this.transitionTo('playing', () => this.resetForLevel(this.state.levelIndex));
+      });
+      bind('btn-lc-menu', () => {
+        this.sound.playClick(380);
+        this.transitionTo('menu', () => {
+          this.state.activeMenu = 'menu';
+        });
+      });
+
+      bind('btn-retry', () => {
+        this.sound.playClick(500);
+        this.transitionTo('playing', () => this.resetForLevel(this.state.levelIndex));
+      });
+      bind('btn-go-levels', () => {
+        this.sound.playClick(440);
+        this.transitionTo('menu', () => {
+          this.state.activeMenu = 'level-select';
+        });
+      });
+      bind('btn-go-menu', () => {
+        this.sound.playClick(380);
+        this.transitionTo('menu', () => {
+          this.state.activeMenu = 'menu';
+        });
+      });
+    }
+
+    setPhase(phase) {
+      this.state.phase = phase;
+      this.input.pumpKey = false;
+      this.input.ventKey = false;
+      this.input.pumpPointer = false;
+      this.input.ventPointer = false;
+      this.syncOverlays();
+    }
+
+    transitionTo(nextPhase, setupFn) {
+      if (this.state.phase === 'transition') return;
+      this.state.phase = 'transition';
+      if (this.ui.transition) {
+        this.ui.transition.classList.add('is-active');
+      }
+
+      if (this.transitionTimer) window.clearTimeout(this.transitionTimer);
+      this.transitionTimer = window.setTimeout(() => {
+        if (setupFn) setupFn();
+        this.setPhase(nextPhase);
+        if (this.ui.transition) {
+          this.ui.transition.classList.remove('is-active');
+        }
+      }, 220);
+    }
+
+    syncOverlays() {
+      const s = this.state;
+      const show = (el, visible) => {
+        if (el) el.classList.toggle('is-visible', Boolean(visible));
+      };
+
+      show(this.ui.menu, s.phase === 'menu' && s.activeMenu === 'menu');
+      show(this.ui.levelSelect, s.phase === 'menu' && s.activeMenu === 'level-select');
+      show(this.ui.controls, s.phase === 'menu' && s.activeMenu === 'controls');
+      show(this.ui.paused, s.phase === 'paused');
+      show(this.ui.levelComplete, s.phase === 'level-complete');
+      show(this.ui.gameover, s.phase === 'gameover');
+
+      if (s.phase === 'level-complete') {
+        if (this.ui.lcLevelName) this.ui.lcLevelName.textContent = s.levelName + ' STABILIZED';
+        if (this.ui.lcScore) this.ui.lcScore.textContent = Math.floor(s.score).toLocaleString();
+        if (this.ui.btnNextLevel) {
+          this.ui.btnNextLevel.textContent =
+            s.levelIndex < C.LEVELS.length - 1 ? 'NEXT LEVEL' : 'PLAY FROM LEVEL 1';
+        }
+      } else if (s.phase === 'gameover') {
+        if (this.ui.goLevelName) this.ui.goLevelName.textContent = s.levelName;
+        if (this.ui.goScore) this.ui.goScore.textContent = Math.floor(s.score).toLocaleString();
+        if (this.ui.goBest) {
+          this.ui.goBest.textContent = 'BEST: ' + Math.floor(s.bestScore).toLocaleString();
+        }
+      }
+    }
+
+    resetForLevel(levelIndex) {
+      const s = this.state;
+      const clampedIdx = Math.max(0, Math.min(C.LEVELS.length - 1, levelIndex));
+      s.playTime = 0;
+      s.levelIndex = clampedIdx;
+      s.levelName = C.LEVELS[clampedIdx].name;
+      s.pressure = C.START_PRESSURE;
+      s.velocity = 0;
+      s.targetCenter = 50;
+      s.bandHeight = C.LEVELS[clampedIdx].bandHeight;
+      s.stability = C.MAX_STABILITY;
+      s.score = 0;
+      s.multiplier = 1.0;
+      s.inBand = true;
+      s.inCore = true;
+      s.shake = 0;
+      s.history = [C.START_PRESSURE];
+      this.historyTimer = 0;
     }
 
     startLoop() {
@@ -88,32 +289,11 @@
       this.rafId = window.requestAnimationFrame(tick);
     }
 
-    startGame() {
-      const s = this.state;
-      s.phase = 'playing';
-      s.playTime = 0;
-      s.levelIndex = 0;
-      s.levelName = C.LEVELS[0].name;
-      s.pressure = C.START_PRESSURE;
-      s.velocity = 0;
-      s.targetCenter = 50;
-      s.bandHeight = C.LEVELS[0].bandHeight;
-      s.stability = C.MAX_STABILITY;
-      s.score = 0;
-      s.multiplier = 1.0;
-      s.inBand = true;
-      s.inCore = true;
-      s.shake = 0;
-      s.history = [C.START_PRESSURE];
-      this.historyTimer = 0;
-      this.sound.playClick(520);
-    }
-
     togglePause() {
       if (this.state.phase === 'playing') {
-        this.state.phase = 'paused';
+        this.setPhase('paused');
       } else if (this.state.phase === 'paused') {
-        this.state.phase = 'playing';
+        this.setPhase('playing');
       }
     }
 
@@ -122,8 +302,8 @@
       s.elapsed += dt;
       s.shake = Math.max(0, s.shake - dt * 3.2);
 
-      // Gentle ambient motion on title screen
-      if (s.phase === 'title') {
+      // Ambient animated scene behind menu / non-playing states
+      if (s.phase === 'menu' || s.phase === 'transition') {
         s.pressure = 50 + Math.sin(s.elapsed * 0.9) * 18;
         s.targetCenter = 50 + Math.sin(s.elapsed * 0.55) * 12;
         this.pushHistory(dt, s.pressure);
@@ -138,33 +318,30 @@
 
       s.playTime += dt;
 
-      // Advance depth level
-      const newLevel = Math.min(
-        C.LEVELS.length - 1,
-        Math.floor(s.playTime / C.LEVEL_UP_SECONDS)
-      );
-      if (newLevel !== s.levelIndex) {
-        s.levelIndex = newLevel;
-        s.levelName = C.LEVELS[newLevel].name;
+      // Complete current level once calibration duration is reached
+      if (s.playTime >= C.LEVEL_UP_SECONDS) {
+        if (s.score > s.bestScore) {
+          s.bestScore = s.score;
+          this.saveBestScore(s.bestScore);
+        }
         this.sound.playLevelUp();
-        this.particles.spawnSteam(C.DESIGN_WIDTH * 0.5, 110, 18, 'rgba(66, 245, 179, 0.85)', true);
+        this.particles.spawnSteam(C.DESIGN_WIDTH * 0.5, 110, 24, 'rgba(66, 245, 179, 0.9)', true);
+        this.setPhase('level-complete');
+        return;
       }
 
       const lvl = C.LEVELS[s.levelIndex];
       s.bandHeight = lvl.bandHeight;
 
-      // Drifting target calibration zone
       const drift =
         Math.sin(s.playTime * lvl.targetSpeed) * 20 +
         Math.sin(s.playTime * lvl.targetSpeed * 0.43 + 1.4) * 10;
       s.targetCenter = Math.max(18, Math.min(82, 50 + drift));
 
-      // Geothermal surge force
       const surge =
         Math.sin(s.playTime * (1.2 + s.levelIndex * 0.25)) * lvl.surgeAmp * 0.55 +
         Math.cos(s.playTime * 2.15 + 0.7) * lvl.surgeAmp * 0.35;
 
-      // Player valve control
       s.pumping = this.input.pumpKey || this.input.pumpPointer;
       s.venting = this.input.ventKey || this.input.ventPointer;
 
@@ -178,12 +355,11 @@
 
       s.pressure += s.velocity * dt;
 
-      // Boundary clamps & steam bursts
       if (s.pressure <= C.PRESSURE_MIN) {
         s.pressure = C.PRESSURE_MIN;
         s.velocity = Math.abs(s.velocity) * Math.abs(C.WALL_BOUNCE);
         s.shake = Math.min(1, s.shake + 0.35);
-        this.particles.spawnSteam(C.DESIGN_WIDTH * 0.5, 540, 6, 'rgba(255, 92, 114, 0.85)', true);
+        this.particles.spawnSteam(C.DESIGN_WIDTH * 0.5, 532, 6, 'rgba(255, 92, 114, 0.85)', true);
       } else if (s.pressure >= C.PRESSURE_MAX) {
         s.pressure = C.PRESSURE_MAX;
         s.velocity = -Math.abs(s.velocity) * Math.abs(C.WALL_BOUNCE);
@@ -191,7 +367,6 @@
         this.particles.spawnSteam(C.DESIGN_WIDTH * 0.5, 112, 8, 'rgba(255, 210, 220, 0.9)', true);
       }
 
-      // Check calibration zone
       const diff = Math.abs(s.pressure - s.targetCenter);
       const halfBand = s.bandHeight * 0.5;
       s.inBand = diff <= halfBand;
@@ -215,13 +390,13 @@
 
       if (s.stability <= 0) {
         s.stability = 0;
-        s.phase = 'gameover';
         if (s.score > s.bestScore) {
           s.bestScore = s.score;
           this.saveBestScore(s.bestScore);
         }
         this.sound.playGameOver();
         this.particles.spawnSteam(C.DESIGN_WIDTH * 0.5, 320, 32, 'rgba(180, 240, 255, 0.9)', true);
+        this.setPhase('gameover');
       }
 
       this.pushHistory(dt, s.pressure);
@@ -249,25 +424,24 @@
 
       window.addEventListener('keydown', (e) => {
         if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
-          e.preventDefault();
-          if (this.state.phase === 'title' || this.state.phase === 'gameover') {
-            this.startGame();
-            return;
-          }
-          if (this.state.phase === 'paused') {
+          if (this.state.phase === 'playing') {
+            e.preventDefault();
+            this.input.pumpKey = true;
+          } else if (this.state.phase === 'paused') {
+            e.preventDefault();
             this.togglePause();
-            return;
           }
-          this.input.pumpKey = true;
         } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
-          e.preventDefault();
-          this.input.ventKey = true;
-        } else if (e.code === 'KeyP') {
+          if (this.state.phase === 'playing') {
+            e.preventDefault();
+            this.input.ventKey = true;
+          }
+        } else if (e.code === 'KeyP' || e.code === 'Escape') {
           this.togglePause();
         } else if (e.code === 'KeyM') {
           this.state.muted = this.sound.toggleMute();
-        } else if (e.code === 'KeyR') {
-          this.startGame();
+        } else if (e.code === 'KeyR' && this.state.phase !== 'menu') {
+          this.transitionTo('playing', () => this.resetForLevel(this.state.levelIndex));
         }
       });
 
@@ -280,11 +454,8 @@
       });
 
       this.canvas.addEventListener('pointerdown', (e) => {
+        if (this.state.phase !== 'playing') return;
         this.sound.ensureContext();
-        if (this.state.phase === 'title' || this.state.phase === 'gameover') {
-          this.startGame();
-          return;
-        }
         if (e.button === 2) {
           this.input.ventPointer = true;
         } else {
