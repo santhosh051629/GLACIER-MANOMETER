@@ -23,7 +23,8 @@
         pumpPointer: false,
         ventPointer: false,
         leftKey: false,
-        rightKey: false
+        rightKey: false,
+        jumpPressed: false
       };
 
       this.state = {
@@ -447,7 +448,21 @@
       }
       p.vx = Math.max(-cfg.maxSpeed, Math.min(cfg.maxSpeed, p.vx));
 
-      // Horizontal step + solid ice platform side collision
+      // Grounded-only jump on Space
+      if (this.input.jumpPressed && p.onGround) {
+        p.vy = cfg.jumpVelocity;
+        p.onGround = false;
+        this.sound.playClick(340);
+      }
+      this.input.jumpPressed = false;
+
+      // Track previous bounds for swept AABB collision (prevents tunneling)
+      const prevX = p.x;
+      const prevRight = prevX + p.w;
+      const prevY = p.y;
+      const prevBottom = prevY + p.h;
+
+      // Horizontal step + arena clamping + solid ice platform side collision
       p.x += p.vx * dt;
       if (p.x < 0) {
         p.x = 0;
@@ -457,38 +472,35 @@
         p.vx = 0;
       }
 
-      const overlapsY = p.y + p.h > plat.y + 1 && p.y < plat.y + plat.h - 1;
+      const overlapsY = prevBottom > plat.y + 1 && prevY < plat.y + plat.h - 1;
       if (overlapsY) {
-        if (p.vx > 0 && p.x + p.w > plat.x && p.x < plat.x) {
+        if (p.vx > 0 && prevRight <= plat.x && p.x + p.w > plat.x) {
           p.x = plat.x - p.w;
           p.vx = 0;
-        } else if (p.vx < 0 && p.x < plat.x + plat.w && p.x + p.w > plat.x + plat.w) {
+        } else if (p.vx < 0 && prevX >= plat.x + plat.w && p.x < plat.x + plat.w) {
           p.x = plat.x + plat.w;
           p.vx = 0;
         }
       }
 
-      // Gravity & vertical step + solid platform top/bottom + ground detection
+      // Gravity & vertical step + swept platform top/bottom + ground detection
       p.vy += cfg.gravity * dt;
-      const prevBottom = p.y + p.h;
       p.y += p.vy * dt;
       p.onGround = false;
 
       const overlapsX = p.x + p.w > plat.x + 1 && p.x < plat.x + plat.w - 1;
       if (overlapsX) {
-        // Landing on top of the solid icy platform
-        if (p.vy >= 0 && prevBottom <= plat.y + 6 && p.y + p.h >= plat.y) {
+        if (p.vy >= 0 && prevBottom <= plat.y + 2 && p.y + p.h >= plat.y) {
           p.y = plat.y - p.h;
           p.vy = 0;
           p.onGround = true;
-        } else if (p.vy < 0 && p.y <= plat.y + plat.h && prevBottom > plat.y + plat.h) {
-          // Bumping underside of the solid icy platform
+        } else if (p.vy < 0 && prevY >= plat.y + plat.h - 2 && p.y <= plat.y + plat.h) {
           p.y = plat.y + plat.h;
           p.vy = 0;
         }
       }
 
-      // Icefield arena floor ground detection
+      // Solid icefield arena floor ground detection
       if (p.y + p.h >= C.GROUND_Y) {
         p.y = C.GROUND_Y - p.h;
         p.vy = 0;
@@ -533,7 +545,15 @@
             e.preventDefault();
             this.input.rightKey = true;
           }
-        } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        } else if (e.code === 'Space') {
+          if (this.state.phase === 'playing') {
+            e.preventDefault();
+            if (!e.repeat) this.input.jumpPressed = true;
+          } else if (this.state.phase === 'paused') {
+            e.preventDefault();
+            this.togglePause();
+          }
+        } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
           if (this.state.phase === 'playing') {
             e.preventDefault();
             this.input.pumpKey = true;
@@ -560,7 +580,9 @@
           this.input.leftKey = false;
         } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
           this.input.rightKey = false;
-        } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        } else if (e.code === 'Space') {
+          this.input.jumpPressed = false;
+        } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
           this.input.pumpKey = false;
         } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
           this.input.ventKey = false;
