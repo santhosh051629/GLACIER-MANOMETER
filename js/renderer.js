@@ -64,6 +64,9 @@
       this.drawLeftInstrumentPanel(ctx, state);
       this.drawRightOscilloscope(ctx, state);
       particles.drawBursts(ctx);
+      if (state.phase === 'playing' && C.LEVELS[state.levelIndex] && C.LEVELS[state.levelIndex].cornices) {
+        this.drawSnowCornices(ctx, state.elapsed);
+      }
       this.drawTopBar(ctx, state);
       if (state.phase === 'playing' && state.levelIndex === 0) {
         this.drawLevel1Tutorial(ctx, state);
@@ -776,6 +779,29 @@
       ctx.font = '600 12.5px "Segoe UI", system-ui, sans-serif';
       ctx.fillStyle = state.muted ? C.COLORS.warn : 'rgba(220, 244, 255, 0.82)';
       ctx.fillText('[M] ' + (state.muted ? 'MUTED' : 'AUDIO') + '   [P] PAUSE', C.DESIGN_WIDTH - 32, 38);
+      ctx.restore();
+    }
+
+    drawSnowCornices(ctx, t) {
+      // Cycling overhead snow cornice shelves active from Level 2+
+      const sway = Math.sin(t * 1.1) * 14;
+      ctx.save();
+      [
+        { x: 24, y: 66, w: 120, h: 18 },
+        { x: C.DESIGN_WIDTH - 144, y: 66, w: 120, h: 18 }
+      ].forEach(function (c) {
+        ctx.fillStyle = 'rgba(220, 246, 255, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(c.x, c.y);
+        ctx.lineTo(c.x + c.w, c.y);
+        ctx.lineTo(c.x + c.w - 14, c.y + c.h + sway * 0.25);
+        ctx.lineTo(c.x + 18, c.y + c.h - sway * 0.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(130, 225, 255, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
       ctx.restore();
     }
 

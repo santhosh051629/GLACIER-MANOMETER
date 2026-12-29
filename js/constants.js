@@ -69,11 +69,11 @@
 
     // Level names for atmospheric depth progression
     LEVELS: [
-      { name: 'SURFACE ICE', bandHeight: 22, surgeAmp: 10, targetSpeed: 0.42 },
-      { name: 'CREVASSE', bandHeight: 19, surgeAmp: 15, targetSpeed: 0.58 },
-      { name: 'FIRN VAULT', bandHeight: 16.5, surgeAmp: 20, targetSpeed: 0.74 },
-      { name: 'BASAL CONDUIT', bandHeight: 14, surgeAmp: 25, targetSpeed: 0.92 },
-      { name: 'ABYSSAL TRENCH', bandHeight: 12, surgeAmp: 30, targetSpeed: 1.12 }
+      { name: 'TUTORIAL ROOM', bandHeight: 24, surgeAmp: 0, targetSpeed: 0, cornices: false },
+      { name: 'CREVASSE', bandHeight: 19, surgeAmp: 15, targetSpeed: 0.58, cornices: true },
+      { name: 'FIRN VAULT', bandHeight: 16.5, surgeAmp: 20, targetSpeed: 0.74, cornices: true },
+      { name: 'BASAL CONDUIT', bandHeight: 14, surgeAmp: 25, targetSpeed: 0.92, cornices: true },
+      { name: 'ABYSSAL TRENCH', bandHeight: 12, surgeAmp: 30, targetSpeed: 1.12, cornices: true }
     ],
 
     // Palette
