@@ -763,11 +763,11 @@
             e.preventDefault();
             this.input.ventKey = true;
           }
-        } else if (e.code === 'KeyP' || e.code === 'Escape') {
+        } else if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) {
           this.togglePause();
-        } else if (e.code === 'KeyM') {
+        } else if (e.code === 'KeyM' && !e.repeat) {
           this.state.muted = this.sound.toggleMute();
-        } else if (e.code === 'KeyR' && this.state.phase !== 'menu') {
+        } else if (e.code === 'KeyR' && !e.repeat && this.state.phase !== 'menu') {
           this.transitionTo('playing', () => this.resetForLevel(this.state.levelIndex));
         }
       });
