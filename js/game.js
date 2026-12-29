@@ -46,6 +46,12 @@
         inCore: true,
         pumping: false,
         venting: false,
+        leftTankLevel: 50,
+        rightTankLevel: 50,
+        leftPressure: 50,
+        rightPressure: 50,
+        pressureDiff: 0,
+        balanceStatus: 'balanced', // 'balanced' | 'unequal' | 'danger'
         shake: 0,
         muted: false,
         history: [C.START_PRESSURE],
@@ -280,6 +286,12 @@
       s.multiplier = 1.0;
       s.inBand = true;
       s.inCore = true;
+      s.leftTankLevel = 50;
+      s.rightTankLevel = 50;
+      s.leftPressure = 50;
+      s.rightPressure = 50;
+      s.pressureDiff = 0;
+      s.balanceStatus = 'balanced';
       s.shake = 0;
       s.history = [C.START_PRESSURE];
       s.player = {
@@ -333,6 +345,7 @@
       if (s.phase === 'menu' || s.phase === 'transition') {
         s.pressure = 50 + Math.sin(s.elapsed * 0.9) * 18;
         s.targetCenter = 50 + Math.sin(s.elapsed * 0.55) * 12;
+        this.updateEqualization(dt);
         this.pushHistory(dt, s.pressure);
         this.particles.update(dt, 0);
         return;
@@ -426,9 +439,35 @@
         this.setPhase('gameover');
       }
 
+      this.updateEqualization(dt);
       this.updatePlayer(dt);
       this.pushHistory(dt, s.pressure);
       this.particles.update(dt, s.levelIndex * 16);
+    }
+
+    updateEqualization(dt) {
+      const s = this.state;
+      // Target liquid levels in linked tanks driven by pressure
+      const targetRight = Math.max(0, Math.min(100, s.pressure));
+      const targetLeft = Math.max(0, Math.min(100, 100 - s.pressure));
+
+      // Smooth equalization flow rate between the two linked tanks
+      const flowRate = 1 - Math.exp(-8.5 * dt);
+      s.rightTankLevel += (targetRight - s.rightTankLevel) * flowRate;
+      s.leftTankLevel += (targetLeft - s.leftTankLevel) * flowRate;
+
+      s.rightPressure = s.rightTankLevel;
+      s.leftPressure = s.leftTankLevel;
+      s.pressureDiff = s.rightPressure - s.leftPressure;
+
+      const absDiff = Math.abs(s.pressureDiff);
+      if (absDiff <= 14) {
+        s.balanceStatus = 'balanced';
+      } else if (absDiff <= 50) {
+        s.balanceStatus = 'unequal';
+      } else {
+        s.balanceStatus = 'danger';
+      }
     }
 
     updatePlayer(dt) {

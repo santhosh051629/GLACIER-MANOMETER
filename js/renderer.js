@@ -305,8 +305,8 @@
       const tankW = 50;
       const tankH = 142;
 
-      const fluidLevel = Math.max(0.08, Math.min(0.95, state.pressure / 100));
-      const invLevel = Math.max(0.08, Math.min(0.95, 1 - state.pressure / 100));
+      const fluidLevel = Math.max(0.06, Math.min(0.96, state.leftTankLevel / 100));
+      const invLevel = Math.max(0.06, Math.min(0.96, state.rightTankLevel / 100));
 
       // Horizontal manifold pipes linking tanks to the central U-tube
       ctx.save();
@@ -549,13 +549,22 @@
         ctx.fillText(String(p), leftX - 24, ty + 4);
       }
 
-      // Live ΔP readout & valve status in the bottom center
-      const deltaP = state.pressure - (100 - state.pressure);
+      // Live ΔP readout & balance status badge in the bottom center
+      const deltaP = state.pressureDiff;
+      let statusLabel = 'BALANCED';
+      let statusColor = C.COLORS.safe;
+      if (state.balanceStatus === 'danger') {
+        statusLabel = 'DANGER!';
+        statusColor = C.COLORS.danger;
+      } else if (state.balanceStatus === 'unequal') {
+        statusLabel = 'UNEQUAL';
+        statusColor = C.COLORS.warn;
+      }
       ctx.textAlign = 'center';
       ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillStyle = state.inBand ? C.COLORS.safe : C.COLORS.fluidHigh;
+      ctx.fillStyle = statusColor;
       ctx.fillText(
-        'ΔP ' + (deltaP >= 0 ? '+' : '') + deltaP.toFixed(0) + ' kPa',
+        'ΔP ' + (deltaP >= 0 ? '+' : '') + deltaP.toFixed(0) + ' kPa · ' + statusLabel,
         cx,
         bendY + outerR + 18
       );
