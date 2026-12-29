@@ -35,11 +35,11 @@
       ctx.save();
       ctx.scale(this.dpr, this.dpr);
 
-      // Full-bleed background gradient
+      // Full-bleed crisp alpine twilight sky
       const bg = ctx.createLinearGradient(0, 0, 0, vh);
-      bg.addColorStop(0, C.COLORS.skyTop);
-      bg.addColorStop(0.55, C.COLORS.skyMid);
-      bg.addColorStop(1, C.COLORS.skyBottom);
+      bg.addColorStop(0, '#0a2238');
+      bg.addColorStop(0.5, '#133b5c');
+      bg.addColorStop(1, '#1c5377');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, vw, vh);
 
@@ -53,9 +53,13 @@
         ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
       }
 
-      this.drawGlacierBackdrop(ctx, state.elapsed);
+      this.drawAlpineSkyAndPeaks(ctx, state.elapsed);
+      this.drawRotatingSpotlight(ctx, state.elapsed);
+      this.drawIcefieldAndCrevasses(ctx, state.elapsed);
       particles.drawSnow(ctx);
-      this.drawManometer(ctx, state, particles);
+      this.drawIcyPlatform(ctx);
+      this.drawLinkedTanksAndPipes(ctx, state);
+      this.drawUTubeManometer(ctx, state, particles);
       this.drawLeftInstrumentPanel(ctx, state);
       this.drawRightOscilloscope(ctx, state);
       particles.drawBursts(ctx);
@@ -72,86 +76,285 @@
       ctx.restore();
     }
 
-    drawGlacierBackdrop(ctx, t) {
-      // Subtle polar aurora band
+    drawAlpineSkyAndPeaks(ctx, t) {
+      // Soft polar aurora ribbon
       ctx.save();
-      const grad = ctx.createLinearGradient(0, 40, C.DESIGN_WIDTH, 220);
-      grad.addColorStop(0, 'rgba(66, 245, 179, 0.02)');
-      grad.addColorStop(0.5, 'rgba(82, 229, 255, ' + (0.06 + Math.sin(t * 0.7) * 0.02).toFixed(3) + ')');
-      grad.addColorStop(1, 'rgba(66, 245, 179, 0.02)');
+      const grad = ctx.createLinearGradient(0, 30, C.DESIGN_WIDTH, 200);
+      grad.addColorStop(0, 'rgba(98, 240, 220, 0.03)');
+      grad.addColorStop(0.5, 'rgba(130, 235, 255, ' + (0.09 + Math.sin(t * 0.65) * 0.025).toFixed(3) + ')');
+      grad.addColorStop(1, 'rgba(98, 240, 220, 0.03)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(0, 140);
+      ctx.moveTo(0, 125);
       for (let x = 0; x <= C.DESIGN_WIDTH; x += 60) {
-        ctx.lineTo(x, 120 + Math.sin(x * 0.008 + t * 0.5) * 26);
+        ctx.lineTo(x, 108 + Math.sin(x * 0.008 + t * 0.45) * 22);
       }
-      ctx.lineTo(C.DESIGN_WIDTH, 250);
-      ctx.lineTo(0, 250);
+      ctx.lineTo(C.DESIGN_WIDTH, 220);
+      ctx.lineTo(0, 220);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
 
-      // Distant glacier peaks
-      ctx.fillStyle = C.COLORS.glacierFar;
+      // Far sunlit alpine mountain range
+      ctx.fillStyle = '#1f4f73';
       ctx.beginPath();
-      ctx.moveTo(0, C.DESIGN_HEIGHT);
-      ctx.lineTo(0, 440);
-      ctx.lineTo(130, 355);
-      ctx.lineTo(260, 415);
-      ctx.lineTo(390, 330);
-      ctx.lineTo(540, 390);
-      ctx.lineTo(680, 315);
-      ctx.lineTo(830, 385);
-      ctx.lineTo(C.DESIGN_WIDTH, 340);
-      ctx.lineTo(C.DESIGN_WIDTH, C.DESIGN_HEIGHT);
+      ctx.moveTo(0, 420);
+      ctx.lineTo(95, 275);
+      ctx.lineTo(190, 345);
+      ctx.lineTo(310, 225);
+      ctx.lineTo(430, 320);
+      ctx.lineTo(545, 245);
+      ctx.lineTo(665, 330);
+      ctx.lineTo(790, 215);
+      ctx.lineTo(910, 310);
+      ctx.lineTo(C.DESIGN_WIDTH, 285);
+      ctx.lineTo(C.DESIGN_WIDTH, 470);
+      ctx.lineTo(0, 470);
       ctx.closePath();
       ctx.fill();
 
-      // Nearer ridge
-      ctx.fillStyle = C.COLORS.glacierNear;
-      ctx.beginPath();
-      ctx.moveTo(0, C.DESIGN_HEIGHT);
-      ctx.lineTo(0, 510);
-      ctx.lineTo(190, 455);
-      ctx.lineTo(340, 505);
-      ctx.lineTo(510, 468);
-      ctx.lineTo(700, 512);
-      ctx.lineTo(880, 450);
-      ctx.lineTo(C.DESIGN_WIDTH, 495);
-      ctx.lineTo(C.DESIGN_WIDTH, C.DESIGN_HEIGHT);
-      ctx.closePath();
-      ctx.fill();
+      // Icy lit ridge faces (left-side moonlight)
+      ctx.fillStyle = 'rgba(182, 232, 255, 0.24)';
+      const ridges = [
+        [[95, 275], [140, 335], [55, 360]],
+        [[310, 225], [355, 315], [250, 340]],
+        [[545, 245], [595, 320], [495, 330]],
+        [[790, 215], [840, 310], [735, 325]]
+      ];
+      ridges.forEach(function (poly) {
+        ctx.beginPath();
+        ctx.moveTo(poly[0][0], poly[0][1]);
+        ctx.lineTo(poly[1][0], poly[1][1]);
+        ctx.lineTo(poly[2][0], poly[2][1]);
+        ctx.closePath();
+        ctx.fill();
+      });
     }
 
-    drawTopBar(ctx, state) {
-      ctx.save();
-      ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
-      ctx.fillStyle = C.COLORS.textMuted;
-      ctx.textAlign = 'left';
-      ctx.fillText('STATION 04 · ' + state.levelName, 36, 40);
+    drawRotatingSpotlight(ctx, t) {
+      // Observation tower on left ridge
+      const tx = 148;
+      const ty = 382;
 
+      // Sweeping volumetric spotlight cone
+      const angle = -0.35 + Math.sin(t * 0.55) * 0.42;
+      const len = 760;
+      const spread = 0.14;
+
+      ctx.save();
+      ctx.translate(tx, ty);
+      const coneGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, len);
+      coneGrad.addColorStop(0, 'rgba(210, 248, 255, 0.34)');
+      coneGrad.addColorStop(0.45, 'rgba(128, 225, 255, 0.12)');
+      coneGrad.addColorStop(1, 'rgba(128, 225, 255, 0)');
+
+      ctx.fillStyle = coneGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(angle - spread) * len, Math.sin(angle - spread) * len);
+      ctx.lineTo(Math.cos(angle + spread) * len, Math.sin(angle + spread) * len);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tower mast & glowing lamp head
+      ctx.fillStyle = '#2c4860';
+      ctx.fillRect(-5, 0, 10, 68);
+      ctx.fillStyle = '#e8fbff';
+      ctx.beginPath();
+      ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawIcefieldAndCrevasses(ctx, t) {
+      // Main glacial icefield ground plane
+      const iceGrad = ctx.createLinearGradient(0, 420, 0, C.DESIGN_HEIGHT);
+      iceGrad.addColorStop(0, '#72c5e6');
+      iceGrad.addColorStop(0.32, '#4192ba');
+      iceGrad.addColorStop(1, '#123956');
+      ctx.fillStyle = iceGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 455);
+      ctx.lineTo(220, 432);
+      ctx.lineTo(480, 444);
+      ctx.lineTo(740, 430);
+      ctx.lineTo(C.DESIGN_WIDTH, 452);
+      ctx.lineTo(C.DESIGN_WIDTH, C.DESIGN_HEIGHT);
+      ctx.lineTo(0, C.DESIGN_HEIGHT);
+      ctx.closePath();
+      ctx.fill();
+
+      // Snow crest highlight along horizon
+      ctx.strokeStyle = 'rgba(225, 248, 255, 0.65)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 455);
+      ctx.lineTo(220, 432);
+      ctx.lineTo(480, 444);
+      ctx.lineTo(740, 430);
+      ctx.lineTo(C.DESIGN_WIDTH, 452);
+      ctx.stroke();
+
+      // Jagged glowing crevasses
+      const crevasses = [
+        [[40, 520], [115, 505], [175, 555], [210, 585], [140, 565], [75, 540]],
+        [[255, 590], [320, 560], [385, 610], [350, 625], [295, 595]],
+        [[610, 580], [690, 550], [770, 595], [820, 635], [725, 610], [645, 595]],
+        [[815, 515], [895, 500], [955, 545], [910, 560], [855, 535]]
+      ];
+      crevasses.forEach(function (poly, idx) {
+        ctx.save();
+        const glow = 0.72 + Math.sin(t * 1.4 + idx) * 0.1;
+        ctx.fillStyle = 'rgba(6, 26, 46, ' + glow.toFixed(2) + ')';
+        ctx.beginPath();
+        poly.forEach(function (pt, i) {
+          if (i === 0) ctx.moveTo(pt[0], pt[1]);
+          else ctx.lineTo(pt[0], pt[1]);
+        });
+        ctx.closePath();
+        ctx.fill();
+
+        // Inner cyan fissure rim
+        ctx.strokeStyle = 'rgba(130, 238, 255, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    drawIcyPlatform(ctx) {
+      const px = 290;
+      const py = 540;
+      const pw = 380;
+      const ph = 34;
+
+      ctx.save();
+      // Support steel struts down into icefield
+      ctx.strokeStyle = '#244760';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(px + 28, py + ph);
+      ctx.lineTo(px + 54, py + ph + 44);
+      ctx.moveTo(px + pw - 28, py + ph);
+      ctx.lineTo(px + pw - 54, py + ph + 44);
+      ctx.moveTo(px + 120, py + ph);
+      ctx.lineTo(px + 105, py + ph + 44);
+      ctx.moveTo(px + pw - 120, py + ph);
+      ctx.lineTo(px + pw - 105, py + ph + 44);
+      ctx.stroke();
+
+      // Main frosted platform slab
+      const slabGrad = ctx.createLinearGradient(0, py, 0, py + ph);
+      slabGrad.addColorStop(0, '#c8f0ff');
+      slabGrad.addColorStop(0.28, '#5ea7c9');
+      slabGrad.addColorStop(1, '#265370');
+      ctx.fillStyle = slabGrad;
+      this.roundRect(ctx, px, py, pw, ph, 10);
+      ctx.fill();
+
+      ctx.strokeStyle = '#e8faff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Non-slip metal deck strip
+      ctx.fillStyle = 'rgba(14, 38, 56, 0.65)';
+      ctx.fillRect(px + 16, py + 7, pw - 32, 8);
+      ctx.restore();
+    }
+
+    drawLinkedTanksAndPipes(ctx, state) {
+      const leftTankX = 326;
+      const rightTankX = 584;
+      const tankY = 398;
+      const tankW = 50;
+      const tankH = 142;
+
+      const fluidLevel = Math.max(0.08, Math.min(0.95, state.pressure / 100));
+      const invLevel = Math.max(0.08, Math.min(0.95, 1 - state.pressure / 100));
+
+      // Horizontal manifold pipes linking tanks to the central U-tube
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#6c7f90';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(leftTankX + tankW, 514);
+      ctx.lineTo(rightTankX, 514);
+      ctx.stroke();
+
+      // Animated pressure flow pulse inside manifold pipe
+      ctx.strokeStyle = state.pumping ? '#62f2ff' : (state.venting ? '#ffd166' : 'rgba(98, 232, 255, 0.65)');
+      ctx.lineWidth = 6;
+      ctx.setLineDash([12, 10]);
+      ctx.lineDashOffset = -state.elapsed * (state.pumping ? 90 : (state.venting ? -90 : 30));
+      ctx.beginPath();
+      ctx.moveTo(leftTankX + tankW, 514);
+      ctx.lineTo(rightTankX, 514);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Draw Left (Intake Supply) Tank
+      this.drawSingleTank(ctx, leftTankX, tankY, tankW, tankH, fluidLevel, '#27b8e8', 'INTAKE');
+      // Draw Right (Balance Reservoir) Tank
+      this.drawSingleTank(ctx, rightTankX, tankY, tankW, tankH, invLevel, '#3fe6b0', 'BAL');
+    }
+
+    drawSingleTank(ctx, x, y, w, h, fillNorm, color, label) {
+      ctx.save();
+      // Tank outer steel shell
+      ctx.fillStyle = 'rgba(10, 32, 48, 0.88)';
+      this.roundRect(ctx, x, y, w, h, 16);
+      ctx.fill();
+
+      // Clipped fluid fill
+      ctx.save();
+      this.roundRect(ctx, x + 3, y + 3, w - 6, h - 6, 13);
+      ctx.clip();
+      const fh = (h - 6) * fillNorm;
+      const fy = y + h - 3 - fh;
+      ctx.fillStyle = color;
+      ctx.fillRect(x + 3, fy, w - 6, fh);
+
+      // Top highlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.fillRect(x + 3, fy, w - 6, 3);
+      ctx.restore();
+
+      // Glass glare
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.fillRect(x + 8, y + 10, 8, h - 20);
+
+      // Steel collar border
+      ctx.strokeStyle = '#b4e4f7';
+      ctx.lineWidth = 2.5;
+      this.roundRect(ctx, x, y, w, h, 16);
+      ctx.stroke();
+
+      // Top cap valve
+      ctx.fillStyle = '#9c7c48';
+      this.roundRect(ctx, x + 12, y - 10, w - 24, 12, 4);
+      ctx.fill();
+
+      // Tiny readable label
+      ctx.fillStyle = '#e7f8ff';
+      ctx.font = '700 9.5px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.font = '700 18px "Segoe UI", system-ui, sans-serif';
-      ctx.fillStyle = C.COLORS.text;
-      ctx.fillText('GLACIER MANOMETER', C.DESIGN_WIDTH * 0.5, 42);
-
-      ctx.textAlign = 'right';
-      ctx.font = '600 13px "Segoe UI", system-ui, sans-serif';
-      ctx.fillStyle = state.muted ? C.COLORS.warn : C.COLORS.textMuted;
-      ctx.fillText('[M] ' + (state.muted ? 'MUTED' : 'AUDIO') + '   [P] PAUSE', C.DESIGN_WIDTH - 36, 40);
+      ctx.fillText(label, x + w * 0.5, y - 15);
       ctx.restore();
     }
 
-    drawManometer(ctx, state, particles) {
-      const tubeX = C.DESIGN_WIDTH * 0.5 - 56;
+    drawUTubeManometer(ctx, state, particles) {
+      // Primary central U-tube manometer assembly
+      const tubeX = C.DESIGN_WIDTH * 0.5 - 52;
       const tubeY = 104;
-      const tubeW = 112;
-      const tubeH = 446;
-      const radius = 28;
+      const tubeW = 104;
+      const tubeH = 428;
+      const radius = 26;
 
-      // Brass outer frame
       ctx.save();
-      const brass = ctx.createLinearGradient(tubeX - 24, 0, tubeX + tubeW + 24, 0);
+      // Brass outer frame
+      const brass = ctx.createLinearGradient(tubeX - 22, 0, tubeX + tubeW + 22, 0);
       brass.addColorStop(0, C.COLORS.brassDark);
       brass.addColorStop(0.28, C.COLORS.brassLight);
       brass.addColorStop(0.55, C.COLORS.brassMid);
@@ -159,11 +362,11 @@
       brass.addColorStop(1, C.COLORS.brassDark);
 
       ctx.fillStyle = brass;
-      this.roundRect(ctx, tubeX - 22, tubeY - 24, tubeW + 44, tubeH + 64, 34);
+      this.roundRect(ctx, tubeX - 18, tubeY - 20, tubeW + 36, tubeH + 54, 30);
       ctx.fill();
 
-      // Inner dark recess behind glass
-      ctx.fillStyle = 'rgba(5, 16, 26, 0.92)';
+      // Dark glass backing
+      ctx.fillStyle = 'rgba(5, 18, 30, 0.92)';
       this.roundRect(ctx, tubeX, tubeY, tubeW, tubeH, radius);
       ctx.fill();
 
@@ -176,13 +379,13 @@
       this.roundRect(ctx, tubeX + 2, tubeY + 2, tubeW - 4, tubeH - 4, radius - 2);
       ctx.clip();
 
-      ctx.fillStyle = state.inBand ? 'rgba(66, 245, 179, 0.20)' : 'rgba(66, 245, 179, 0.11)';
+      ctx.fillStyle = state.inBand ? 'rgba(66, 245, 179, 0.24)' : 'rgba(66, 245, 179, 0.12)';
       ctx.fillRect(tubeX, bandTop, tubeW, bandH);
 
       // Optimal core center stripe
       const coreH = bandH * C.CORE_RATIO;
       const coreTop = (bandTop + bandBot) * 0.5 - coreH * 0.5;
-      ctx.fillStyle = state.inCore ? 'rgba(66, 245, 179, 0.42)' : 'rgba(66, 245, 179, 0.18)';
+      ctx.fillStyle = state.inCore ? 'rgba(66, 245, 179, 0.45)' : 'rgba(66, 245, 179, 0.2)';
       ctx.fillRect(tubeX, coreTop, tubeW, coreH);
 
       // Band edge lines
@@ -218,19 +421,19 @@
       ctx.fillStyle = fluidGrad;
       ctx.fillRect(tubeX, fluidTop, tubeW, fluidH);
 
-      // Animated meniscus wave at top of fluid
+      // Animated meniscus wave
       ctx.beginPath();
       ctx.moveTo(tubeX, fluidTop);
       for (let x = 0; x <= tubeW; x += 8) {
         const wave = Math.sin(x * 0.08 + state.elapsed * 6.5) * 3;
         ctx.lineTo(tubeX + x, fluidTop + wave);
       }
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // Rising bubbles inside fluid
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      // Rising bubbles
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
       for (let i = 0; i < particles.bubbles.length; i++) {
         const b = particles.bubbles[i];
         const bx = tubeX + 12 + b.x * (tubeW - 24);
@@ -243,11 +446,11 @@
       }
 
       // Specular glass highlight
-      const glare = ctx.createLinearGradient(tubeX, 0, tubeX + 34, 0);
-      glare.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+      const glare = ctx.createLinearGradient(tubeX, 0, tubeX + 30, 0);
+      glare.addColorStop(0, 'rgba(255, 255, 255, 0.25)');
       glare.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = glare;
-      ctx.fillRect(tubeX + 8, tubeY, 26, tubeH);
+      ctx.fillRect(tubeX + 8, tubeY, 22, tubeH);
       ctx.restore();
 
       // Glass tube border
@@ -262,24 +465,24 @@
       for (let p = 0; p <= 100; p += 10) {
         const ty = tubeY + (1 - p / 100) * tubeH;
         const isMajor = p % 20 === 0;
-        ctx.strokeStyle = isMajor ? 'rgba(233, 247, 255, 0.8)' : 'rgba(233, 247, 255, 0.38)';
+        ctx.strokeStyle = isMajor ? 'rgba(233, 247, 255, 0.85)' : 'rgba(233, 247, 255, 0.42)';
         ctx.lineWidth = isMajor ? 2 : 1;
         ctx.beginPath();
-        ctx.moveTo(tubeX - (isMajor ? 14 : 8), ty);
+        ctx.moveTo(tubeX - (isMajor ? 12 : 7), ty);
         ctx.lineTo(tubeX - 2, ty);
         ctx.stroke();
 
         if (isMajor) {
-          ctx.fillStyle = 'rgba(233, 247, 255, 0.85)';
-          ctx.fillText(String(p), tubeX - 28, ty + 4);
+          ctx.fillStyle = 'rgba(233, 247, 255, 0.9)';
+          ctx.fillText(String(p), tubeX - 24, ty + 4);
         }
       }
 
       // Bottom valve status badge
       ctx.textAlign = 'center';
-      ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+      ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
       let valveLabel = 'VALVE NEUTRAL';
-      let valveColor = C.COLORS.textMuted;
+      let valveColor = '#e2f4ff';
       if (state.pumping) {
         valveLabel = 'INTAKE OPEN ▲';
         valveColor = C.COLORS.fluidHigh;
@@ -288,19 +491,19 @@
         valveColor = C.COLORS.warn;
       }
       ctx.fillStyle = valveColor;
-      ctx.fillText(valveLabel, tubeX + tubeW * 0.5, tubeY + tubeH + 26);
+      ctx.fillText(valveLabel, tubeX + tubeW * 0.5, tubeY + tubeH + 22);
 
       // Decorative brass rivets
       const rivets = [
-        [tubeX - 11, tubeY - 12],
-        [tubeX + tubeW + 11, tubeY - 12],
-        [tubeX - 11, tubeY + tubeH + 28],
-        [tubeX + tubeW + 11, tubeY + tubeH + 28]
+        [tubeX - 9, tubeY - 10],
+        [tubeX + tubeW + 9, tubeY - 10],
+        [tubeX - 9, tubeY + tubeH + 22],
+        [tubeX + tubeW + 9, tubeY + tubeH + 22]
       ];
       ctx.fillStyle = '#3b2c17';
       rivets.forEach(function (pt) {
         ctx.beginPath();
-        ctx.arc(pt[0], pt[1], 4, 0, Math.PI * 2);
+        ctx.arc(pt[0], pt[1], 3.5, 0, Math.PI * 2);
         ctx.fill();
       });
 
@@ -308,38 +511,36 @@
     }
 
     drawLeftInstrumentPanel(ctx, state) {
-      const px = 44;
-      const py = 128;
-      const pw = 290;
-      const ph = 330;
+      const px = 32;
+      const py = 120;
+      const pw = 258;
+      const ph = 310;
 
       ctx.save();
       this.drawPanelCard(ctx, px, py, pw, ph);
 
-      // Pressure readout
       ctx.fillStyle = C.COLORS.textMuted;
-      ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+      ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('PRESSURE READING', px + 24, py + 36);
+      ctx.fillText('PRESSURE READING', px + 22, py + 34);
 
       ctx.fillStyle = (state.pressure > 90 || state.pressure < 10) ? C.COLORS.danger : C.COLORS.text;
-      ctx.font = '700 50px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillText(state.pressure.toFixed(1), px + 24, py + 92);
+      ctx.font = '700 46px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(state.pressure.toFixed(1), px + 22, py + 86);
 
-      ctx.font = '600 16px "Segoe UI", system-ui, sans-serif';
+      ctx.font = '600 15px "Segoe UI", system-ui, sans-serif';
       ctx.fillStyle = C.COLORS.textMuted;
-      ctx.fillText('kPa', px + 178, py + 88);
+      ctx.fillText('kPa', px + 166, py + 82);
 
-      // Stability bar
       ctx.fillStyle = C.COLORS.textMuted;
-      ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText('CHAMBER INTEGRITY', px + 24, py + 136);
+      ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('CHAMBER INTEGRITY', px + 22, py + 128);
 
-      const barW = pw - 48;
-      const barH = 16;
-      const barX = px + 24;
-      const barY = py + 150;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      const barW = pw - 44;
+      const barH = 15;
+      const barX = px + 22;
+      const barY = py + 142;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
       this.roundRect(ctx, barX, barY, barW, barH, 8);
       ctx.fill();
 
@@ -350,50 +551,47 @@
         ctx.fill();
       }
 
-      // Score & Streak
       ctx.fillStyle = C.COLORS.textMuted;
-      ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText('CALIBRATION SCORE', px + 24, py + 210);
+      ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('CALIBRATION SCORE', px + 22, py + 198);
       ctx.fillStyle = C.COLORS.text;
-      ctx.font = '700 32px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillText(Math.floor(state.score).toLocaleString(), px + 24, py + 246);
+      ctx.font = '700 30px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(Math.floor(state.score).toLocaleString(), px + 22, py + 232);
 
       ctx.fillStyle = state.inCore ? C.COLORS.safe : (state.inBand ? C.COLORS.fluidHigh : C.COLORS.textMuted);
-      ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText('MULTIPLIER ×' + state.multiplier.toFixed(1), px + 24, py + 276);
+      ctx.font = '700 12.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('MULTIPLIER ×' + state.multiplier.toFixed(1), px + 22, py + 260);
 
       ctx.fillStyle = C.COLORS.textMuted;
-      ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText('BEST  ' + Math.floor(state.bestScore).toLocaleString(), px + 24, py + 306);
+      ctx.font = '600 11.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('BEST  ' + Math.floor(state.bestScore).toLocaleString(), px + 22, py + 288);
       ctx.restore();
     }
 
     drawRightOscilloscope(ctx, state) {
-      const px = C.DESIGN_WIDTH - 334;
-      const py = 128;
-      const pw = 290;
-      const ph = 330;
+      const px = C.DESIGN_WIDTH - 290;
+      const py = 120;
+      const pw = 258;
+      const ph = 310;
 
       ctx.save();
       this.drawPanelCard(ctx, px, py, pw, ph);
 
       ctx.fillStyle = C.COLORS.textMuted;
-      ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+      ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('PRESSURE TRACE', px + 24, py + 36);
+      ctx.fillText('PRESSURE TRACE', px + 22, py + 34);
 
-      // Oscilloscope viewport
-      const gx = px + 24;
-      const gy = py + 52;
-      const gw = pw - 48;
-      const gh = 160;
+      const gx = px + 22;
+      const gy = py + 48;
+      const gw = pw - 44;
+      const gh = 148;
 
       ctx.fillStyle = 'rgba(4, 15, 24, 0.9)';
       this.roundRect(ctx, gx, gy, gw, gh, 10);
       ctx.fill();
 
-      // Grid lines
-      ctx.strokeStyle = 'rgba(130, 200, 230, 0.12)';
+      ctx.strokeStyle = 'rgba(130, 200, 230, 0.14)';
       ctx.lineWidth = 1;
       for (let i = 1; i < 4; i++) {
         const y = gy + (gh / 4) * i;
@@ -403,13 +601,11 @@
         ctx.stroke();
       }
 
-      // Target band overlay inside oscilloscope
       const tTop = gy + (1 - (state.targetCenter + state.bandHeight * 0.5) / 100) * gh;
       const tBot = gy + (1 - (state.targetCenter - state.bandHeight * 0.5) / 100) * gh;
-      ctx.fillStyle = 'rgba(66, 245, 179, 0.12)';
+      ctx.fillStyle = 'rgba(66, 245, 179, 0.14)';
       ctx.fillRect(gx, tTop, gw, tBot - tTop);
 
-      // Pressure history waveform
       if (state.history.length > 1) {
         ctx.beginPath();
         for (let i = 0; i < state.history.length; i++) {
@@ -423,34 +619,52 @@
         ctx.stroke();
       }
 
-      // Controls legend
       ctx.fillStyle = C.COLORS.textMuted;
-      ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText('CONTROLS', px + 24, py + 246);
+      ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('CONTROLS', px + 22, py + 226);
 
-      ctx.font = '600 12.5px "Segoe UI", system-ui, sans-serif';
+      ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
       ctx.fillStyle = C.COLORS.text;
-      ctx.fillText('HOLD  Space / ↑ / Click', px + 24, py + 272);
+      ctx.fillText('HOLD  Space / ↑ / Click', px + 22, py + 250);
       ctx.fillStyle = C.COLORS.fluidHigh;
-      ctx.fillText('Pump pressure up', px + 24, py + 290);
+      ctx.fillText('Pump pressure up', px + 22, py + 268);
 
       ctx.fillStyle = C.COLORS.text;
-      ctx.fillText('HOLD  S / ↓ / Right-Click', px + 24, py + 314);
+      ctx.fillText('HOLD  S / ↓ / Right-Click', px + 22, py + 290);
+      ctx.restore();
+    }
+
+    drawTopBar(ctx, state) {
+      ctx.save();
+      ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(220, 244, 255, 0.85)';
+      ctx.textAlign = 'left';
+      ctx.fillText('STATION 04 · ' + state.levelName, 32, 38);
+
+      ctx.textAlign = 'center';
+      ctx.font = '700 18px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = C.COLORS.text;
+      ctx.fillText('GLACIER MANOMETER', C.DESIGN_WIDTH * 0.5, 40);
+
+      ctx.textAlign = 'right';
+      ctx.font = '600 12.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = state.muted ? C.COLORS.warn : 'rgba(220, 244, 255, 0.82)';
+      ctx.fillText('[M] ' + (state.muted ? 'MUTED' : 'AUDIO') + '   [P] PAUSE', C.DESIGN_WIDTH - 32, 38);
       ctx.restore();
     }
 
     drawPanelCard(ctx, x, y, w, h) {
-      ctx.fillStyle = 'rgba(9, 27, 42, 0.72)';
-      this.roundRect(ctx, x, y, w, h, 18);
+      ctx.fillStyle = 'rgba(8, 28, 46, 0.74)';
+      this.roundRect(ctx, x, y, w, h, 16);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(130, 210, 240, 0.22)';
+      ctx.strokeStyle = 'rgba(152, 224, 255, 0.28)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
 
     drawTitleOverlay(ctx, state) {
       ctx.save();
-      ctx.fillStyle = 'rgba(5, 14, 24, 0.56)';
+      ctx.fillStyle = 'rgba(5, 14, 24, 0.5)';
       ctx.fillRect(0, 0, C.DESIGN_WIDTH, C.DESIGN_HEIGHT);
 
       const cx = C.DESIGN_WIDTH * 0.5;
@@ -461,7 +675,7 @@
       ctx.textAlign = 'center';
       ctx.fillStyle = C.COLORS.fluidHigh;
       ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText('ARCTIC HYDRO-PRESSURE SIMULATOR', cx, cy - 76);
+      ctx.fillText('ALPINE HYDRO-PRESSURE SIMULATOR', cx, cy - 76);
 
       ctx.fillStyle = C.COLORS.text;
       ctx.font = '800 38px "Segoe UI", system-ui, sans-serif';
