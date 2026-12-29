@@ -65,6 +65,9 @@
       this.drawRightOscilloscope(ctx, state);
       particles.drawBursts(ctx);
       this.drawTopBar(ctx, state);
+      if (state.phase === 'playing' && state.levelIndex === 0) {
+        this.drawLevel1Tutorial(ctx, state);
+      }
 
       ctx.restore();
     }
@@ -773,6 +776,47 @@
       ctx.font = '600 12.5px "Segoe UI", system-ui, sans-serif';
       ctx.fillStyle = state.muted ? C.COLORS.warn : 'rgba(220, 244, 255, 0.82)';
       ctx.fillText('[M] ' + (state.muted ? 'MUTED' : 'AUDIO') + '   [P] PAUSE', C.DESIGN_WIDTH - 32, 38);
+      ctx.restore();
+    }
+
+    drawLevel1Tutorial(ctx, state) {
+      const t = state.playTime;
+      let stepLabel = 'TUTORIAL 1/4';
+      let msg = 'Move to the manometer deck: [A]/[D] or [←]/[→]  ·  Jump: [Space]';
+
+      if (t >= 12.5) {
+        stepLabel = 'TUTORIAL 4/4';
+        msg = 'Equalize pressure: align both columns to the green mark until ΔP is BALANCED';
+      } else if (t >= 8.2) {
+        stepLabel = 'TUTORIAL 3/4';
+        msg = 'Read the U-tube: LEFT & RIGHT columns move inversely around the balance line';
+      } else if (t >= 4.0) {
+        stepLabel = 'TUTORIAL 2/4';
+        msg = 'Adjust pressure: Hold [W]/[↑]/Left-Click to raise  ·  [S]/[↓]/Right-Click to lower';
+      }
+
+      const bw = 650;
+      const bh = 44;
+      const bx = (C.DESIGN_WIDTH - bw) * 0.5;
+      const by = C.DESIGN_HEIGHT - 54;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(6, 22, 38, 0.86)';
+      this.roundRect(ctx, bx, by, bw, bh, 12);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(82, 229, 255, 0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.font = '700 10.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = C.COLORS.safe;
+      ctx.fillText(stepLabel, bx + 16, by + 26);
+
+      ctx.textAlign = 'right';
+      ctx.font = '600 12.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = C.COLORS.text;
+      ctx.fillText(msg, bx + bw - 16, by + 26);
       ctx.restore();
     }
 
