@@ -279,6 +279,7 @@
       const s = this.state;
       const clampedIdx = Math.max(0, Math.min(C.LEVELS.length - 1, levelIndex));
       s.playTime = 0;
+      s.elapsed = 0;
       s.levelIndex = clampedIdx;
       s.levelName = C.LEVELS[clampedIdx].name;
       s.pressure = C.START_PRESSURE;
@@ -290,6 +291,8 @@
       s.multiplier = 1.0;
       s.inBand = true;
       s.inCore = true;
+      s.pumping = false;
+      s.venting = false;
       s.leftTankLevel = 50;
       s.rightTankLevel = 50;
       s.leftPressure = 50;
@@ -302,6 +305,8 @@
       s.timeRemaining = C.LEVELS[clampedIdx].timeLimit || 0;
       s.targets = this.createTargets();
       s.history = [C.START_PRESSURE];
+      this.accumulator = 0;
+      this.particles.bursts.length = 0;
       s.player = {
         x: C.PLATFORM.x + 60,
         y: C.PLATFORM.y - C.PLAYER.h,
@@ -768,7 +773,8 @@
         } else if (e.code === 'KeyM' && !e.repeat) {
           this.state.muted = this.sound.toggleMute();
         } else if (e.code === 'KeyR' && !e.repeat && this.state.phase !== 'menu') {
-          this.transitionTo('playing', () => this.resetForLevel(this.state.levelIndex));
+          this.resetForLevel(this.state.levelIndex);
+          this.setPhase('playing');
         }
       });
 
