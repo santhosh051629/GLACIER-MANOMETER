@@ -381,167 +381,184 @@
     }
 
     drawUTubeManometer(ctx, state, particles) {
-      // Primary central U-tube manometer assembly
-      const tubeX = C.DESIGN_WIDTH * 0.5 - 52;
-      const tubeY = 104;
-      const tubeW = 104;
-      const tubeH = 428;
-      const radius = 26;
+      // True dual-column U-tube manometer assembly
+      const cx = C.DESIGN_WIDTH * 0.5;
+      const topY = 108;
+      const armH = 382;
+      const armW = 42;
+      const gap = 36;
+      const leftX = cx - gap * 0.5 - armW;
+      const rightX = cx + gap * 0.5;
+      const bendY = topY + armH;
+      const outerR = gap * 0.5 + armW;
+      const innerR = gap * 0.5;
+
+      // Hydrostatic column levels: right rises with pressure, left drops inversely
+      const rightNorm = Math.max(0.03, Math.min(0.97, state.pressure / 100));
+      const leftNorm = Math.max(0.03, Math.min(0.97, 1 - state.pressure / 100));
+      const rightTop = topY + (1 - rightNorm) * armH;
+      const leftTop = topY + (1 - leftNorm) * armH;
+      const targetY = topY + (1 - state.targetCenter / 100) * armH;
+      const bandTop = topY + (1 - (state.targetCenter + state.bandHeight * 0.5) / 100) * armH;
+      const bandBot = topY + (1 - (state.targetCenter - state.bandHeight * 0.5) / 100) * armH;
+      const bandH = bandBot - bandTop;
 
       ctx.save();
-      // Brass outer frame
-      const brass = ctx.createLinearGradient(tubeX - 22, 0, tubeX + tubeW + 22, 0);
+
+      // Brass backing plate behind U-tube
+      const brass = ctx.createLinearGradient(leftX - 24, 0, rightX + armW + 24, 0);
       brass.addColorStop(0, C.COLORS.brassDark);
       brass.addColorStop(0.28, C.COLORS.brassLight);
       brass.addColorStop(0.55, C.COLORS.brassMid);
       brass.addColorStop(0.82, C.COLORS.brassLight);
       brass.addColorStop(1, C.COLORS.brassDark);
-
       ctx.fillStyle = brass;
-      this.roundRect(ctx, tubeX - 18, tubeY - 20, tubeW + 36, tubeH + 54, 30);
+      this.roundRect(ctx, leftX - 20, topY - 20, (rightX + armW) - leftX + 40, armH + outerR + 30, 34);
       ctx.fill();
 
-      // Dark glass backing
+      // Dark backing recess for high contrast
       ctx.fillStyle = 'rgba(5, 18, 30, 0.92)';
-      this.roundRect(ctx, tubeX, tubeY, tubeW, tubeH, radius);
+      this.roundRect(ctx, leftX - 8, topY - 8, (rightX + armW) - leftX + 16, armH + outerR + 8, 24);
       ctx.fill();
 
-      // Target safe calibration zone
-      const bandTop = tubeY + (1 - (state.targetCenter + state.bandHeight * 0.5) / 100) * tubeH;
-      const bandBot = tubeY + (1 - (state.targetCenter - state.bandHeight * 0.5) / 100) * tubeH;
-      const bandH = bandBot - bandTop;
+      // Fluid color based on alignment / pressure warning
+      let fTopColor = C.COLORS.fluidHigh;
+      let fMidColor = C.COLORS.fluidMid;
+      let fLowColor = C.COLORS.fluidLow;
+      if (state.pressure > 90 || state.pressure < 10) {
+        fTopColor = '#ff9aa8';
+        fMidColor = '#ff5c72';
+        fLowColor = '#7a192a';
+      } else if (state.inCore) {
+        fTopColor = '#baffea';
+        fMidColor = '#42f5b3';
+        fLowColor = '#0d7261';
+      }
 
+      const fluidGrad = ctx.createLinearGradient(0, topY, 0, bendY + outerR);
+      fluidGrad.addColorStop(0, fTopColor);
+      fluidGrad.addColorStop(0.45, fMidColor);
+      fluidGrad.addColorStop(1, fLowColor);
+
+      // Continuous U-bend glass tube path (outer minus inner arc)
+      const drawTubeClip = () => {
+        ctx.beginPath();
+        ctx.moveTo(leftX, topY);
+        ctx.lineTo(leftX, bendY);
+        ctx.arc(cx, bendY, outerR, Math.PI, 0, true);
+        ctx.lineTo(rightX + armW, topY);
+        ctx.lineTo(rightX, topY);
+        ctx.lineTo(rightX, bendY);
+        ctx.arc(cx, bendY, innerR, 0, Math.PI, false);
+        ctx.lineTo(leftX + armW, topY);
+        ctx.closePath();
+      };
+
+      // Glass interior tint
+      drawTubeClip();
+      ctx.fillStyle = 'rgba(10, 32, 48, 0.95)';
+      ctx.fill();
+
+      // Clipped liquid inside both columns + bottom U-bend
       ctx.save();
-      this.roundRect(ctx, tubeX + 2, tubeY + 2, tubeW - 4, tubeH - 4, radius - 2);
+      drawTubeClip();
       ctx.clip();
 
-      ctx.fillStyle = state.inBand ? 'rgba(66, 245, 179, 0.24)' : 'rgba(66, 245, 179, 0.12)';
-      ctx.fillRect(tubeX, bandTop, tubeW, bandH);
-
-      // Optimal core center stripe
-      const coreH = bandH * C.CORE_RATIO;
-      const coreTop = (bandTop + bandBot) * 0.5 - coreH * 0.5;
-      ctx.fillStyle = state.inCore ? 'rgba(66, 245, 179, 0.45)' : 'rgba(66, 245, 179, 0.2)';
-      ctx.fillRect(tubeX, coreTop, tubeW, coreH);
-
-      // Band edge lines
-      ctx.strokeStyle = C.COLORS.safe;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(tubeX, bandTop);
-      ctx.lineTo(tubeX + tubeW, bandTop);
-      ctx.moveTo(tubeX, bandBot);
-      ctx.lineTo(tubeX + tubeW, bandBot);
-      ctx.stroke();
-
-      // Fluid column height
-      const norm = Math.max(0, Math.min(1, state.pressure / 100));
-      const fluidH = norm * tubeH;
-      const fluidTop = tubeY + tubeH - fluidH;
-
-      const fluidGrad = ctx.createLinearGradient(0, fluidTop, 0, tubeY + tubeH);
-      if (state.pressure > 90 || state.pressure < 10) {
-        fluidGrad.addColorStop(0, '#ff9aa8');
-        fluidGrad.addColorStop(0.25, '#ff5c72');
-        fluidGrad.addColorStop(1, '#7a192a');
-      } else if (state.inCore) {
-        fluidGrad.addColorStop(0, '#baffea');
-        fluidGrad.addColorStop(0.25, '#42f5b3');
-        fluidGrad.addColorStop(1, '#0d7261');
-      } else {
-        fluidGrad.addColorStop(0, C.COLORS.fluidHigh);
-        fluidGrad.addColorStop(0.28, C.COLORS.fluidMid);
-        fluidGrad.addColorStop(1, C.COLORS.fluidLow);
-      }
-
       ctx.fillStyle = fluidGrad;
-      ctx.fillRect(tubeX, fluidTop, tubeW, fluidH);
+      // Left column fluid
+      ctx.fillRect(leftX, leftTop, armW, bendY - leftTop + outerR);
+      // Right column fluid
+      ctx.fillRect(rightX, rightTop, armW, bendY - rightTop + outerR);
+      // Bottom U-bend connecting fluid
+      ctx.fillRect(leftX, bendY, outerR * 2, outerR + 2);
 
-      // Animated meniscus wave
-      ctx.beginPath();
-      ctx.moveTo(tubeX, fluidTop);
-      for (let x = 0; x <= tubeW; x += 8) {
-        const wave = Math.sin(x * 0.08 + state.elapsed * 6.5) * 3;
-        ctx.lineTo(tubeX + x, fluidTop + wave);
-      }
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      // Animated meniscus waves on both columns
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
       ctx.lineWidth = 3;
-      ctx.stroke();
+      [
+        { x: leftX, y: leftTop, phase: 0 },
+        { x: rightX, y: rightTop, phase: Math.PI }
+      ].forEach(function (col) {
+        ctx.beginPath();
+        ctx.moveTo(col.x, col.y);
+        for (let dx = 0; dx <= armW; dx += 7) {
+          const wv = Math.sin(dx * 0.14 + state.elapsed * 6.5 + col.phase) * 2.2;
+          ctx.lineTo(col.x + dx, col.y + wv);
+        }
+        ctx.stroke();
+      });
 
-      // Rising bubbles
+      // Rising bubbles in both columns
       ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
       for (let i = 0; i < particles.bubbles.length; i++) {
         const b = particles.bubbles[i];
-        const bx = tubeX + 12 + b.x * (tubeW - 24);
-        const by = fluidTop + 10 + b.y * Math.max(0, fluidH - 16);
-        if (fluidH > 20) {
-          ctx.beginPath();
-          ctx.arc(bx, by, b.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        const useRight = i % 2 === 0;
+        const bx = (useRight ? rightX : leftX) + 8 + b.x * (armW - 16);
+        const colTop = useRight ? rightTop : leftTop;
+        const by = colTop + 10 + b.y * Math.max(0, bendY - colTop);
+        ctx.beginPath();
+        ctx.arc(bx, by, b.r * 0.85, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // Specular glass highlight
-      const glare = ctx.createLinearGradient(tubeX, 0, tubeX + 30, 0);
-      glare.addColorStop(0, 'rgba(255, 255, 255, 0.25)');
-      glare.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = glare;
-      ctx.fillRect(tubeX + 8, tubeY, 22, tubeH);
+      // Specular glass highlights along both arms
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.fillRect(leftX + 5, topY, 9, armH);
+      ctx.fillRect(rightX + 5, topY, 9, armH);
       ctx.restore();
 
-      // Glass tube border
+      // Target safe band & dashed balance mark spanning both arms
+      ctx.fillStyle = state.inBand ? 'rgba(66, 245, 179, 0.24)' : 'rgba(66, 245, 179, 0.12)';
+      ctx.fillRect(leftX - 8, bandTop, (rightX + armW) - leftX + 16, bandH);
+
+      ctx.save();
+      ctx.strokeStyle = C.COLORS.safe;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(leftX - 10, targetY);
+      ctx.lineTo(rightX + armW + 10, targetY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Glass tube outer border
+      drawTubeClip();
       ctx.strokeStyle = C.COLORS.glassEdge;
-      ctx.lineWidth = 2.5;
-      this.roundRect(ctx, tubeX, tubeY, tubeW, tubeH, radius);
+      ctx.lineWidth = 2.4;
       ctx.stroke();
 
-      // Graduation tick marks (0 to 100 kPa)
-      ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.textAlign = 'right';
-      for (let p = 0; p <= 100; p += 10) {
-        const ty = tubeY + (1 - p / 100) * tubeH;
-        const isMajor = p % 20 === 0;
-        ctx.strokeStyle = isMajor ? 'rgba(233, 247, 255, 0.85)' : 'rgba(233, 247, 255, 0.42)';
-        ctx.lineWidth = isMajor ? 2 : 1;
-        ctx.beginPath();
-        ctx.moveTo(tubeX - (isMajor ? 12 : 7), ty);
-        ctx.lineTo(tubeX - 2, ty);
-        ctx.stroke();
-
-        if (isMajor) {
-          ctx.fillStyle = 'rgba(233, 247, 255, 0.9)';
-          ctx.fillText(String(p), tubeX - 24, ty + 4);
-        }
-      }
-
-      // Bottom valve status badge
+      // Arm headers
+      ctx.font = '700 10.5px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
-      let valveLabel = 'VALVE NEUTRAL';
-      let valveColor = '#e2f4ff';
-      if (state.pumping) {
-        valveLabel = 'INTAKE OPEN ▲';
-        valveColor = C.COLORS.fluidHigh;
-      } else if (state.venting) {
-        valveLabel = 'BLEED OPEN ▼';
-        valveColor = C.COLORS.warn;
-      }
-      ctx.fillStyle = valveColor;
-      ctx.fillText(valveLabel, tubeX + tubeW * 0.5, tubeY + tubeH + 22);
+      ctx.fillStyle = C.COLORS.textMuted;
+      ctx.fillText('LEFT', leftX + armW * 0.5, topY - 10);
+      ctx.fillText('RIGHT', rightX + armW * 0.5, topY - 10);
 
-      // Decorative brass rivets
-      const rivets = [
-        [tubeX - 9, tubeY - 10],
-        [tubeX + tubeW + 9, tubeY - 10],
-        [tubeX - 9, tubeY + tubeH + 22],
-        [tubeX + tubeW + 9, tubeY + tubeH + 22]
-      ];
-      ctx.fillStyle = '#3b2c17';
-      rivets.forEach(function (pt) {
+      // Graduation tick marks along left side (0 to 100 kPa)
+      ctx.font = '600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'right';
+      for (let p = 0; p <= 100; p += 20) {
+        const ty = topY + (1 - p / 100) * armH;
+        ctx.strokeStyle = 'rgba(233, 247, 255, 0.8)';
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(pt[0], pt[1], 3.5, 0, Math.PI * 2);
-        ctx.fill();
-      });
+        ctx.moveTo(leftX - 14, ty);
+        ctx.lineTo(leftX - 4, ty);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(233, 247, 255, 0.9)';
+        ctx.fillText(String(p), leftX - 24, ty + 4);
+      }
+
+      // Live ΔP readout & valve status in the bottom center
+      const deltaP = state.pressure - (100 - state.pressure);
+      ctx.textAlign = 'center';
+      ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = state.inBand ? C.COLORS.safe : C.COLORS.fluidHigh;
+      ctx.fillText(
+        'ΔP ' + (deltaP >= 0 ? '+' : '') + deltaP.toFixed(0) + ' kPa',
+        cx,
+        bendY + outerR + 18
+      );
 
       ctx.restore();
     }
